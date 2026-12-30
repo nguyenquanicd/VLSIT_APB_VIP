@@ -96,6 +96,8 @@ package apb_profile_pkg;
       bus.idle();
       forever begin
         seq_item_port.get_next_item(req);
+        req.started=$time;
+        req.aborted_by_reset=0;
         done=0;
         fork
           begin
@@ -107,6 +109,8 @@ package apb_profile_pkg;
         join_any
         disable fork;
         if(!done) begin req.status=4; bus.idle(); end
+        req.finished=$time;
+        req.aborted_by_reset=req.status==2;
         seq_item_port.item_done();
       end
     endtask
@@ -172,6 +176,46 @@ package apb_profile_pkg;
     endtask
   endclass
 
+class apb_transfer_coverage #(int AW=32,DW=32,UW=8) extends uvm_subscriber #(transfer_item #(AW,DW,UW));
+  typedef apb_transfer_coverage #(AW,DW,UW) self_t;
+  `uvm_component_param_utils(self_t)
+  typedef transfer_item #(AW,DW,UW) item_t;
+  // COV-APB-OUTCOME
+  covergroup outcomes with function sample(bit aborted,bit malformed);
+    option.per_instance=1;
+    reset_abort: coverpoint aborted;
+    invalid_frame: coverpoint malformed;
+  endgroup
+  // COV-APB-MODES
+  covergroup modes with function sample(item_t x,int unsigned n);
+    option.per_instance=1;
+    span: coverpoint n {
+      bins zero={0}; bins single={1}; bins short_block={[2:4]};
+      bins medium_block={[5:16]}; bins long_block={[17:$]};
+    }
+    cp_write: coverpoint x.write { option.auto_bin_max=16; }
+    cp_protection: coverpoint x.protection { option.auto_bin_max=16; }
+    cp_wakeup: coverpoint x.wakeup { option.auto_bin_max=16; }
+    cp_status: coverpoint x.status{ bins ok={0}; bins slave_error={1}; }
+    cp_wait_cycles: coverpoint x.wait_cycles{ bins none_seen={0}; bins one={1}; bins multiple={[2:$]}; }
+    by_length: cross cp_write,span;
+    by_protection: cross cp_write,cp_protection;
+    by_wakeup: cross cp_write,cp_wakeup;
+    by_status: cross cp_write,cp_status;
+    by_wait_cycles: cross cp_write,cp_wait_cycles;
+  endgroup
+  function new(string name,uvm_component parent);
+    super.new(name,parent);
+    outcomes=new();
+    modes=new();
+  endfunction
+  virtual function void write(item_t t);
+    outcomes.sample(t.aborted_by_reset,t.malformed);
+    if(t.aborted_by_reset || t.malformed) return;
+    modes.sample(t,t.wait_cycles+1);
+  endfunction
+endclass
+
   class source_agent #(int AW=32,DW=32,UW=8) extends uvm_agent;
     typedef source_agent #(AW,DW,UW) self_t;
     `uvm_component_param_utils(self_t)
@@ -181,12 +225,17 @@ package apb_profile_pkg;
     driver_t driver;
     typedef transfer_monitor #(AW,DW,UW) monitor_t;
     monitor_t monitor;
+    typedef apb_transfer_coverage #(AW,DW,UW) coverage_t;
+    coverage_t coverage;
+    bit en_cov=1;
     function new(string name,uvm_component parent);
       super.new(name,parent);
     endfunction
     function void build_phase(uvm_phase phase);
       super.build_phase(phase);
       monitor=monitor_t::type_id::create("monitor",this);
+      void'(uvm_config_db #(bit)::get(this,"","en_cov",en_cov));
+      if(en_cov) coverage=coverage_t::type_id::create("coverage",this);
       if(get_is_active()==UVM_ACTIVE) begin
         sequencer=sequencer_t::type_id::create("sequencer",this);
         driver=driver_t::type_id::create("driver",this);
@@ -194,7 +243,89 @@ package apb_profile_pkg;
     endfunction
     function void connect_phase(uvm_phase phase);
       super.connect_phase(phase);
+      if(coverage!=null) monitor.observed.connect(coverage.analysis_export);
       if(driver!=null) driver.seq_item_port.connect(sequencer.seq_item_export);
+    endfunction
+  endclass
+
+  class access_seq #(int AW=32,DW=32,UW=8) extends uvm_sequence #(transfer_item #(AW,DW,UW));
+    typedef access_seq #(AW,DW,UW) self_t;
+    `uvm_object_param_utils(self_t)
+    typedef transfer_item #(AW,DW,UW) item_t;
+    rand item_t access_item;
+    item_t last_item;
+    bit prepared;
+    constraint aligned { access_item.address%(DW/8)==0; }
+    function new(string name="access_seq");
+      super.new(name);
+      access_item=item_t::type_id::create("access_item");
+    endfunction
+    function void post_randomize();
+      prepared=1;
+    endfunction
+    virtual task body();
+      if(!prepared) begin
+        if(!this.randomize()) `uvm_fatal("APB_SEQ","Inconsistent access constraints")
+      end
+      prepared=0;
+      last_item=item_t::type_id::create("access");
+      start_item(last_item);
+      last_item.copy(access_item);
+      finish_item(last_item);
+    endtask
+  endclass
+
+  class read_seq #(int AW=32,DW=32,UW=8) extends access_seq #(AW,DW,UW);
+    typedef read_seq #(AW,DW,UW) self_t;
+    `uvm_object_param_utils(self_t)
+    constraint variant { !access_item.write; }
+    function new(string name="read_seq");
+      super.new(name);
+    endfunction
+  endclass
+
+  class write_seq #(int AW=32,DW=32,UW=8) extends access_seq #(AW,DW,UW);
+    typedef write_seq #(AW,DW,UW) self_t;
+    `uvm_object_param_utils(self_t)
+    constraint variant { access_item.write; }
+    function new(string name="write_seq");
+      super.new(name);
+    endfunction
+  endclass
+
+  class full_write_seq #(int AW=32,DW=32,UW=8) extends access_seq #(AW,DW,UW);
+    typedef full_write_seq #(AW,DW,UW) self_t;
+    `uvm_object_param_utils(self_t)
+    constraint variant { access_item.write; access_item.strobes=='1; }
+    function new(string name="full_write_seq");
+      super.new(name);
+    endfunction
+  endclass
+
+  class one_lane_seq #(int AW=32,DW=32,UW=8) extends access_seq #(AW,DW,UW);
+    typedef one_lane_seq #(AW,DW,UW) self_t;
+    `uvm_object_param_utils(self_t)
+    constraint variant { access_item.write; $onehot(access_item.strobes); }
+    function new(string name="one_lane_seq");
+      super.new(name);
+    endfunction
+  endclass
+
+  class boundary_seq #(int AW=32,DW=32,UW=8) extends access_seq #(AW,DW,UW);
+    typedef boundary_seq #(AW,DW,UW) self_t;
+    `uvm_object_param_utils(self_t)
+    constraint variant { access_item.address inside {0,{AW{1'b1}}-(DW/8-1)}; }
+    function new(string name="boundary_seq");
+      super.new(name);
+    endfunction
+  endclass
+
+  class privileged_seq #(int AW=32,DW=32,UW=8) extends access_seq #(AW,DW,UW);
+    typedef privileged_seq #(AW,DW,UW) self_t;
+    `uvm_object_param_utils(self_t)
+    constraint variant { access_item.protection[0]; }
+    function new(string name="privileged_seq");
+      super.new(name);
     endfunction
   endclass
 endpackage
