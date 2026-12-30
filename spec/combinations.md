@@ -19,3 +19,8 @@ See [advanced modes](modes.md), [profile API](profiles.md), [earlier extensions]
 ## Status
 
 Design reference — Arm IHI 0024E, chapter 5. Runtime qualification is NOT_RUN. Stimulus policies cannot serve as independent RTL DUTs.
+
+
+## APB5 active and passive UVM observation
+
+See the [peer and monitor API](peer_modes.md). Runtime qualification is deferred.

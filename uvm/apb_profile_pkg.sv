@@ -60,6 +60,38 @@ package apb_profile_pkg;
     endtask
   endclass
 
+  class transfer_monitor #(int AW=32,DW=32,UW=8) extends uvm_monitor;
+    typedef transfer_monitor #(AW,DW,UW) self_t;
+    `uvm_component_param_utils(self_t)
+    typedef virtual apb5_link_if #(AW,DW,UW) vif_t;
+    typedef transfer_item #(AW,DW,UW) item_t;
+    uvm_analysis_port #(item_t) observed;
+    vif_t bus;
+    function new(string name,uvm_component parent);
+      super.new(name,parent); observed=new("observed",this);
+    endfunction
+    function void build_phase(uvm_phase phase);
+      super.build_phase(phase);
+      if(!uvm_config_db #(vif_t)::get(this,"","vif",bus) &&
+         !uvm_config_db #(vif_t)::get(get_parent(),"driver","vif",bus))
+        `uvm_fatal("PROFILE","Missing monitor interface")
+    endfunction
+    task run_phase(uvm_phase phase);
+      forever begin
+        item_t item;
+        @(posedge bus.pclk);
+        if(bus.presetn!==1 || !(bus.psel===1 && bus.penable===1 && bus.pready===1)) continue;
+        item=item_t::type_id::create("sample");
+        item.address=bus.paddr; item.data=bus.pwdata; item.write=bus.pwrite;
+        item.strobes=bus.pstrb; item.protection={bus.pnse,bus.pprot};
+        item.request_user=bus.pauser; item.write_user=bus.pwuser;
+        item.read_user=bus.pruser; item.response_user=bus.pbuser;
+        item.read_data=bus.prdata; item.status=bus.pslverr===0?0:1;
+        observed.write(item);
+      end
+    endtask
+  endclass
+
   class source_agent #(int AW=32,DW=32,UW=8) extends uvm_agent;
     typedef source_agent #(AW,DW,UW) self_t;
     `uvm_component_param_utils(self_t)
@@ -67,11 +99,14 @@ package apb_profile_pkg;
     typedef source_driver #(AW,DW,UW) driver_t;
     sequencer_t sequencer;
     driver_t driver;
+    typedef transfer_monitor #(AW,DW,UW) monitor_t;
+    monitor_t monitor;
     function new(string name,uvm_component parent);
       super.new(name,parent);
     endfunction
     function void build_phase(uvm_phase phase);
       super.build_phase(phase);
+      monitor=monitor_t::type_id::create("monitor",this);
       if(get_is_active()==UVM_ACTIVE) begin
         sequencer=sequencer_t::type_id::create("sequencer",this);
         driver=driver_t::type_id::create("driver",this);

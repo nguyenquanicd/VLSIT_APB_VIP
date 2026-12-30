@@ -32,3 +32,8 @@ See the [advanced mode API and configuration](modes.md). Runtime qualification i
 ## APB5 wide USER with queued and legacy peers
 
 See the [combined mode API](combinations.md). Runtime qualification is deferred.
+
+
+## APB5 active and passive UVM observation
+
+See the [peer and monitor API](peer_modes.md). Runtime qualification is deferred.
