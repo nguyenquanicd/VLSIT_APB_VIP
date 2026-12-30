@@ -6,7 +6,7 @@ Create apb_profile_pkg::source_agent #(AW,DW,UW). Set vif in uvm_config_db with 
 
 ## Integration
 
-APB data is 8/16/32 bits. Use apb5_link_if for USER widths above 32. The legacy responder and APB4 agent retain their original packet formats.
+AW 1–32, data 8/16/32, positive USER width. APB4 sequences keep their original ABI.
 
 Use sim/apb_vip.f from the VIP root with the UVM library available. Instantiate optional interfaces explicitly. Assign one owner per driven signal and provide reset and a testbench timeout.
 
@@ -24,3 +24,8 @@ Design reference — Arm IHI 0024E, chapter 5. Runtime qualification is NOT_RUN.
 ## APB5 queued target and extended USER parity
 
 See the [advanced mode API and configuration](modes.md). Runtime qualification is deferred.
+
+
+## APB5 wide USER with queued and legacy peers
+
+See the [combined mode API](combinations.md). Runtime qualification is deferred.

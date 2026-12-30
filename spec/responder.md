@@ -22,7 +22,7 @@ Tie omitted optional inputs low. Drive user response fields through side[0:1]. T
 
 ## Limits
 
-APB data is 8/16/32 bits. Use apb5_link_if for USER widths above 32. The legacy responder and APB4 agent retain their original packet formats. See [extension API](extensions.md) for details. No qualification results.
+AW 1–32, data 8/16/32, positive USER width. APB4 sequences keep their original ABI. See [extension API](extensions.md) for details. No qualification results.
 
 ## Companion API
 
@@ -44,3 +44,8 @@ See the [profile API and configuration](profiles.md). Runtime qualification is d
 ## APB5 queued target and extended USER parity
 
 See the [advanced mode API and configuration](modes.md). Runtime qualification is deferred.
+
+
+## APB5 wide USER with queued and legacy peers
+
+See the [combined mode API](combinations.md). Runtime qualification is deferred.

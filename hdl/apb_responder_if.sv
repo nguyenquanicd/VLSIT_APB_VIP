@@ -40,7 +40,7 @@ interface apb_responder_if #(parameter int AW=32, DW=32, UW=8) (
     else if(!replies.try_get(p)) p=new();
   endtask
 
-  initial if(!(DW inside {8,16,32}) || AW<1 || AW>32 || UW<1 || UW>32) $fatal(1,"Invalid APB widths");
+  initial if(!(DW inside {8,16,32}) || AW<1 || AW>32 || UW<1) $fatal(1,"Invalid APB widths");
 
   task automatic idle();
     pready=0; pslverr=0; prdata=0; pruser=0; pbuser=0;
@@ -50,11 +50,18 @@ interface apb_responder_if #(parameter int AW=32, DW=32, UW=8) (
     packet q,r;
     do @(posedge clk); while(psel!==1 || penable!==0);
     q=new(); q.address=paddr; q.write=pwrite; q.meta={pwakeup,pprot};
-    q.data.push_back(pwdata); q.mask.push_back(pstrb); q.side.push_back(pauser); q.side.push_back(pwuser);
+    q.data.push_back(pwdata); q.mask.push_back(pstrb); 
+    for(int j=0;j<UW;j+=32) begin
+      q.side.push_back(pauser>>j); q.side.push_back(pwuser>>j);
+    end
     requests.put(q); next_reply(r);
     repeat(r.delay_cycles) @(posedge clk);
     @(negedge clk); pready=1; pslverr=r.code[0]; prdata=r.word(0);
-    pruser=r.aux(0); pbuser=r.aux(1);
+    pruser=0; pbuser=0;
+    for(int j=0;j<UW;j+=32) begin
+      pruser|=UW'(r.aux(2*(j/32)))<<j;
+      pbuser|=UW'(r.aux(2*(j/32)+1))<<j;
+    end
     do @(posedge clk); while(!(psel && penable));
     @(negedge clk); idle();
   endtask

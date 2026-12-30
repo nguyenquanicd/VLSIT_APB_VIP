@@ -1,0 +1,21 @@
+# APB4 · APB5 wide USER with queued and legacy peers
+
+## Usage
+
+Use the same UW on apb5_link_if and apb_responder_if. Each 32-bit slice adds a pair of packet.side entries, address then write USER on requests, read then response USER on replies. Least significant pairs come first. Keep zero padding in the final pair. Existing 1–32 bit packet layouts are unchanged.
+
+## Integration
+
+AW 1–32, data 8/16/32, positive USER width. APB4 sequences keep their original ABI.
+
+Use sim/apb_vip.f from the VIP root with the UVM library available. Instantiate optional interfaces explicitly. Assign one owner per driven signal and provide reset and a testbench timeout.
+
+## Implementation
+
+- [hdl/apb_responder_if.sv](../hdl/apb_responder_if.sv)
+
+See [advanced modes](modes.md), [profile API](profiles.md), [earlier extensions](extensions.md), [responder](responder.md) and [transfer tasks](block_api.md).
+
+## Status
+
+Design reference — Arm IHI 0024E, chapter 5. Runtime qualification is NOT_RUN. Stimulus policies cannot serve as independent RTL DUTs.

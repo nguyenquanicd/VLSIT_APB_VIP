@@ -29,3 +29,8 @@ See the [profile API and configuration](spec/profiles.md). Runtime qualification
 ## APB5 queued target and extended USER parity
 
 See the [advanced mode API and configuration](spec/modes.md). Runtime qualification is deferred.
+
+
+## APB5 wide USER with queued and legacy peers
+
+See the [combined mode API](spec/combinations.md). Runtime qualification is deferred.

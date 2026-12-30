@@ -6,7 +6,7 @@ Instantiate apb5_link_if #(AW,DW,UW). Call idle before access or access_bytes. T
 
 ## Integration limits
 
-APB data is 8/16/32 bits. Use apb5_link_if for USER widths above 32. The legacy responder and APB4 agent retain their original packet formats.
+AW 1–32, data 8/16/32, positive USER width. APB4 sequences keep their original ABI.
 
 Use the updated sim/apb_vip.f from the repository root with UVM compiled first. Additional standalone interfaces and modules require explicit instantiation. The default UVM agent does not automatically enable them. Run standalone tasks only while their pins have no other active driver. Provide external reset and timeout handling.
 
@@ -29,3 +29,8 @@ See the [profile API and configuration](profiles.md). Runtime qualification is d
 ## APB5 queued target and extended USER parity
 
 See the [advanced mode API and configuration](modes.md). Runtime qualification is deferred.
+
+
+## APB5 wide USER with queued and legacy peers
+
+See the [combined mode API](combinations.md). Runtime qualification is deferred.
