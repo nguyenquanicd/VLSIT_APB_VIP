@@ -14,3 +14,8 @@ APB4 access lists and packed byte transfers. Verification deferred.
 ## Responder extension
 
 Parameterized APB target with APB5 wakeup, user fields, byte lanes and programmable wait/error responses. [Integration and limitations](spec/responder.md). Verification deferred.
+
+
+## Unreleased extended profile
+
+APB5 variable-width host, parity generation and byte packing. See [integration notes](spec/extensions.md).

@@ -22,11 +22,15 @@ Tie omitted optional inputs low. Drive user response fields through side[0:1]. T
 
 ## Limits
 
-Original UVM host remains APB4 A32/D32. No APB5 parity protection. This source has no qualification evidence. It is stimulus and observation infrastructure. An external independent RTL implementation remains necessary for qualification.
-
+AW and UW are 1–32 bits. DW is 8, 16 or 32. The APB4 UVM agent remains A32/D32. Parity generation does not imply a safety claim. See [extension API](extensions.md) for details. No qualification results.
 
 ## Companion API
 
 Use a separate responder instance in place of the existing device driver. AW selects 1–32 address bits, DW selects 8, 16 or 32 data bits. UW controls user width.
 
 Use standalone interface tasks only with the corresponding driver quiescent, reset released and an external timeout. Do not run a second service loop on the same pins.
+
+
+## Extended profile
+
+[APB5 variable-width host, parity generation and byte packing](extensions.md). The extended profile documents optional modes beyond the baseline above. Verification is deferred.
