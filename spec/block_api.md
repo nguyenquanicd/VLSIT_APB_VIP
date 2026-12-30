@@ -1,0 +1,7 @@
+# APB4 access lists
+
+Create apb_access_list_seq on the host sequencer. Use append(address, is_write, value, lanes, protection, gap) per access. Use append_bytes(address, is_write, bytes, protection) for contiguous byte arrays on little-endian targets. The sequence groups bytes into aligned A32/D32 transfers. Writes set PSTRB for each affected lane. Reads issue full aligned words with zero PSTRB. Avoid packed reads of side-effect registers.
+
+After start returns, completed contains issued items with data, status, waits and error information. An error stops the queue by default and preserves unissued accesses. Disable stop_on_error to continue. Do not resubmit an accessed item by reference.
+
+The approved APB4 width profile is unchanged. This extension is outside the signed baseline and has no verification results.

@@ -40,4 +40,5 @@ package apb_vip_pkg;
   `include "apb_agent.svh"
   `include "apb_seq_list.svh"
 
+  `include "apb_access_list_seq.svh"
 endpackage

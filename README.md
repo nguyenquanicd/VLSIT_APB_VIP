@@ -120,3 +120,7 @@ Only PROF-01 A32/D32 is supported by this candidate. Alternate revisions, multi-
 ## 12. Compile and run
 
 File lists in `sim/`: `apb_vip.f` (VIP only), `apb_vip_lint.f` (hdl only), `quickstart.f`, `passive.f`, `selftest.f`. `sim/run.py` builds and runs one of them with your simulator command templates. Use the external run reports for tool versions and actual outcomes. Do not run a build from the source directory.
+
+## Extended transfers
+
+[Block API, protocol options and limitations](spec/block_api.md) · Development source, verification deferred.
