@@ -15,3 +15,7 @@ s.start(agent.sequencer);
 [APB5 implementation](../uvm/apb_profile_pkg.sv)
 
 Runtime qualification remains deferred.
+
+## Multi-peripheral access
+
+See [APB routing and register access](routing.md) for per-target selects, APB3 bridges and APB4/APB5 UVM register adapters.

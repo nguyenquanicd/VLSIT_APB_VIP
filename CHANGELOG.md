@@ -79,3 +79,7 @@ See [interface types and example](spec/typed_uvm.md).
 ## APB5 consecutive transfers
 
 See [mixed reads and writes, wake timing and target startup](spec/train.md).
+
+## Multi-peripheral access
+
+See [APB routing and register access](spec/routing.md) for per-target selects, APB3 bridges and APB4/APB5 UVM register adapters.

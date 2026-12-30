@@ -21,3 +21,7 @@ The example is a compilation reference. Runtime qualification is deferred.
 ## APB5 consecutive transfers
 
 See [mixed reads and writes, wake timing and target startup](train.md).
+
+## Multi-peripheral access
+
+See [APB routing and register access](routing.md) for per-target selects, APB3 bridges and APB4/APB5 UVM register adapters.

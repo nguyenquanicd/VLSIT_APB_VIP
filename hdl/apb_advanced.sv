@@ -128,3 +128,100 @@ typedef struct packed {
     end
   endtask
 endinterface
+
+// Disjoint inclusive address windows. Forward global addresses unchanged.
+// A missing or ambiguous match completes locally without selecting a target.
+module apb_select #(
+  parameter int N=1, AW=32, DW=32, UW=8,
+  parameter logic [AW-1:0] LOW[N]='{default:'0},
+  parameter logic [AW-1:0] HIGH[N]='{default:'1}
+)(apb5_link_if upstream, apb5_link_if downstream[N],
+  output logic [N-1:0] selected, output logic decode_error);
+  timeunit 1ns; timeprecision 1ps;
+  wire [N-1:0] hit,ready,err;
+  wire [DW-1:0] data[N];
+  wire [UW-1:0] ruser[N],buser[N];
+
+  for(genvar i=0;i<N;i++) begin : route
+    initial begin
+      if(LOW[i]>HIGH[i]) $fatal(1,"Reversed APB address range %0d",i);
+      if($bits(downstream[i].paddr)!=AW || $bits(downstream[i].prdata)!=DW ||
+         $bits(downstream[i].pauser)!=UW) $fatal(1,"APB target widths disagree");
+    end
+    assign hit[i]=upstream.paddr>=LOW[i] && upstream.paddr<=HIGH[i];
+    assign downstream[i].psel=selected[i];
+    assign downstream[i].penable=upstream.penable;
+    assign downstream[i].pwakeup=upstream.pwakeup;
+    assign downstream[i].paddr=upstream.paddr;
+    assign downstream[i].pwrite=upstream.pwrite;
+    assign downstream[i].pprot=upstream.pprot;
+    assign downstream[i].pnse=upstream.pnse;
+    assign downstream[i].pstrb=upstream.pstrb;
+    assign downstream[i].pwdata=upstream.pwdata;
+    assign downstream[i].pauser=upstream.pauser;
+    assign downstream[i].pwuser=upstream.pwuser;
+    assign ready[i]=downstream[i].pready;
+    assign err[i]=downstream[i].pslverr;
+    assign data[i]=downstream[i].prdata;
+    assign ruser[i]=downstream[i].pruser;
+    assign buser[i]=downstream[i].pbuser;
+  end
+  initial if(N<1 || $bits(upstream.paddr)!=AW || $bits(upstream.prdata)!=DW ||
+             $bits(upstream.pauser)!=UW) $fatal(1,"APB select geometry mismatch");
+  always_comb begin
+    selected='0; decode_error=0;
+    if(upstream.presetn===1 && upstream.psel===1) begin
+      if(!$isunknown(hit) && $onehot(hit)) selected=hit;
+      else decode_error=1;
+    end
+    upstream.pready=decode_error && upstream.penable;
+    upstream.pslverr=decode_error && upstream.penable;
+    upstream.prdata='0; upstream.pruser='0; upstream.pbuser='0;
+    for(int j=0;j<N;j++) if(selected[j]) begin
+      upstream.pready=ready[j]; upstream.pslverr=err[j];
+      upstream.prdata=data[j]; upstream.pruser=ruser[j]; upstream.pbuser=buser[j];
+    end
+  end
+endmodule
+
+// Connect a legacy peripheral. Never widen a sparse write to a full word.
+module apb3_peripheral #(parameter int AW=32,DW=32)(
+  apb5_link_if bus, output wire psel,penable,pwrite,
+  output wire [AW-1:0] paddr,output wire [DW-1:0] pwdata,
+  input wire pready,pslverr,input wire [DW-1:0] prdata);
+  timeunit 1ns; timeprecision 1ps;
+  initial if($bits(bus.paddr)!=AW || $bits(bus.pwdata)!=DW) $fatal(1,"APB3 width mismatch");
+  wire reject_write=bus.pwrite!==0 && (bus.pwrite!==1 || bus.pstrb!=='1);
+  assign psel=bus.psel && !reject_write;
+  assign penable=bus.penable;
+  assign pwrite=bus.pwrite;
+  assign paddr=bus.paddr;
+  assign pwdata=bus.pwdata;
+  assign bus.pready=reject_write ? bus.psel && bus.penable : pready;
+  assign bus.pslverr=reject_write ? bus.psel && bus.penable : pslverr;
+  assign bus.prdata=reject_write ? '0 : prdata;
+  assign bus.pruser='0;
+  assign bus.pbuser='0;
+endmodule
+
+// Present an external APB3 requester to the queued target or select fabric.
+module apb3_requester #(parameter int AW=32,DW=32,parameter bit [3:0] PROTECTION=0)(
+  apb5_link_if bus,input wire psel,penable,pwrite,
+  input wire [AW-1:0] paddr,input wire [DW-1:0] pwdata,
+  output wire pready,pslverr,output wire [DW-1:0] prdata);
+  timeunit 1ns; timeprecision 1ps;
+  initial if($bits(bus.paddr)!=AW || $bits(bus.pwdata)!=DW) $fatal(1,"APB3 width mismatch");
+  assign bus.psel=psel;
+  assign bus.penable=penable;
+  assign bus.pwrite=pwrite;
+  assign bus.paddr=paddr;
+  assign bus.pwdata=pwdata;
+  assign bus.pstrb=pwrite?'1:'0;
+  assign {bus.pnse,bus.pprot}=PROTECTION;
+  assign bus.pwakeup=psel;
+  assign bus.pauser='0;
+  assign bus.pwuser='0;
+  assign pready=bus.pready;
+  assign pslverr=bus.pslverr;
+  assign prdata=bus.prdata;
+endmodule

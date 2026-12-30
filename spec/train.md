@@ -34,3 +34,7 @@ The target counts consecutive rising edges with PWAKEUP or PSEL asserted. An idl
 * The passive monitor infers adjacency from bus samples. back_to_back qualifies previous_write. Coverage crosses the previous and current direction with wake state, response and wait count.
 
 Use a running PCLK and a testbench timeout. Runtime qualification is deferred.
+
+## Multi-peripheral access
+
+See [APB routing and register access](routing.md) for per-target selects, APB3 bridges and APB4/APB5 UVM register adapters.

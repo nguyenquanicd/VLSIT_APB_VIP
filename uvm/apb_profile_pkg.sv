@@ -554,4 +554,49 @@ endclass
       unlock();
     endtask
   endclass
+
+  // The driver completes the original request in place.
+  class apb5_reg_adapter #(int AW=32,DW=32,UW=8) extends uvm_reg_adapter;
+    `uvm_object_param_utils(apb5_reg_adapter #(AW,DW,UW))
+    typedef transfer_item #(AW,DW,UW) item_t;
+    bit [3:0] protection;
+    bit [UW-1:0] request_user,write_user;
+    function new(string name="apb5_reg_adapter");
+      super.new(name);
+      supports_byte_enable=1;
+      provides_responses=0;
+    endfunction
+    virtual function uvm_sequence_item reg2bus(const ref uvm_reg_bus_op rw);
+      item_t q;
+      q=item_t::type_id::create("reg_access");
+      if((rw.addr >> $bits(q.address))!=0 || rw.n_bits>$bits(q.data)) begin
+        `uvm_fatal("APB_RAL","Register map operation exceeds APB geometry")
+        return null;
+      end
+      q.address=rw.addr; q.write=rw.kind==UVM_WRITE;
+      q.data=q.write?rw.data:'0;
+      q.strobes=q.write?rw.byte_en:'0;
+      q.protection=protection;
+      q.request_user=request_user; q.write_user=write_user;
+      return q;
+    endfunction
+    virtual function void bus2reg(uvm_sequence_item bus_item,ref uvm_reg_bus_op rw);
+      item_t q;
+      rw.status=UVM_NOT_OK;
+      if(!$cast(q,bus_item) || q==null) begin
+        `uvm_error("APB_RAL","Unexpected APB transaction type")
+        return;
+      end
+      rw.kind=q.write?UVM_WRITE:UVM_READ;
+      rw.addr=q.address; rw.data=q.write?q.data:q.read_data;
+      rw.n_bits=$bits(q.data);
+      rw.byte_en='0;
+      for(int i=0;i<$bits(q.strobes);i++) rw.byte_en[i]=q.write?q.strobes[i]:1'b1;
+      if(q.malformed || q.status!=0 || q.aborted_by_reset || $isunknown({q.write,q.address,q.strobes})) return;
+      rw.status=UVM_IS_OK;
+      for(int i=0;i<$bits(q.strobes);i++)
+        if(rw.byte_en[i] && $isunknown(q.write?q.data[8*i+:8]:q.read_data[8*i+:8]))
+          rw.status=UVM_HAS_X;
+    endfunction
+  endclass
 endpackage

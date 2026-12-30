@@ -29,3 +29,7 @@ See the [combined mode API](combinations.md). Runtime qualification is deferred.
 ## APB5 active and passive UVM observation
 
 See the [peer and monitor API](peer_modes.md). Runtime qualification is deferred.
+
+## Multi-peripheral access
+
+See [APB routing and register access](routing.md) for per-target selects, APB3 bridges and APB4/APB5 UVM register adapters.
