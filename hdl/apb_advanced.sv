@@ -30,6 +30,11 @@ interface apb5_link_if #(parameter int AW=32,DW=32,UW=8)(input logic pclk,preset
   wire [(UW+7)/8-1:0] pruserchk=parity(pruser),pbuserchk=parity(pbuser);
   initial if(AW<1 || AW>32 || !(DW inside {8,16,32}) || UW<1)
     $fatal(1,"APB width");
+  clocking monitor_cb @(posedge pclk);
+    default input #1step;
+    input presetn,psel,penable,pready,pwrite,paddr,pwdata,pstrb,pnse,pprot;
+    input pauser,pwuser,pruser,pbuser,prdata,pslverr,pwakeup;
+  endclocking
   task automatic idle();
     psel=0; penable=0; pwakeup=0; pstrb=0; pwrite=0; paddr=0;
     pwdata=0; pauser=0; pwuser=0; pprot=0; pnse=0;

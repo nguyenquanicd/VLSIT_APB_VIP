@@ -19,6 +19,58 @@ package apb_profile_pkg;
     constraint read_mask { !write -> strobes==0; }
 
     int status;
+    int unsigned wait_cycles;
+    time started,finished;
+    logic wakeup;
+    bit malformed,aborted_by_reset;
+    virtual function void do_copy(uvm_object rhs);
+      self_t source;
+      if(!$cast(source,rhs)) begin
+        `uvm_fatal("COPY","Incompatible transfer item")
+        return;
+      end
+      super.do_copy(rhs);
+      write=source.write;
+      address=source.address;
+      data=source.data;
+      strobes=source.strobes;
+      protection=source.protection;
+      request_user=source.request_user;
+      write_user=source.write_user;
+      read_data=source.read_data;
+      read_user=source.read_user;
+      response_user=source.response_user;
+      status=source.status;
+      wait_cycles=source.wait_cycles;
+      started=source.started;
+      finished=source.finished;
+      wakeup=source.wakeup;
+      malformed=source.malformed;
+      aborted_by_reset=source.aborted_by_reset;
+    endfunction
+    virtual function bit do_compare(uvm_object rhs,uvm_comparer comparer);
+      self_t other;
+      if(!$cast(other,rhs) || other==null) return 0;
+      if(write!==other.write) return 0;
+      if(address!==other.address) return 0;
+      if(data!==other.data) return 0;
+      if(strobes!==other.strobes) return 0;
+      if(protection!==other.protection) return 0;
+      if(request_user!==other.request_user) return 0;
+      if(write_user!==other.write_user) return 0;
+      if(read_data!==other.read_data) return 0;
+      if(read_user!==other.read_user) return 0;
+      if(response_user!==other.response_user) return 0;
+      if(wakeup!==other.wakeup) return 0;
+      return 1;
+    endfunction
+    virtual function string convert2string();
+      return $sformatf("write=%b address=%h data=%h read_data=%h strobes=%h waits=%0d status=%0d",write,address,data,read_data,strobes,wait_cycles,status);
+    endfunction
+    virtual function void do_record(uvm_recorder recorder);
+      super.do_record(recorder);
+      recorder.record_string("transaction",convert2string());
+    endfunction
     function new(string name="transfer_item");
       super.new(name);
     endfunction
@@ -65,10 +117,11 @@ package apb_profile_pkg;
     `uvm_component_param_utils(self_t)
     typedef virtual apb5_link_if #(AW,DW,UW) vif_t;
     typedef transfer_item #(AW,DW,UW) item_t;
+    uvm_analysis_port #(int unsigned) outstanding_ap;
     uvm_analysis_port #(item_t) observed;
     vif_t bus;
     function new(string name,uvm_component parent);
-      super.new(name,parent); observed=new("observed",this);
+      super.new(name,parent); observed=new("observed",this); outstanding_ap=new("outstanding_ap",this);
     endfunction
     function void build_phase(uvm_phase phase);
       super.build_phase(phase);
@@ -76,18 +129,45 @@ package apb_profile_pkg;
          !uvm_config_db #(vif_t)::get(get_parent(),"driver","vif",bus))
         `uvm_fatal("PROFILE","Missing monitor interface")
     endfunction
+    int unsigned outstanding,drain_time_ns=0,decode_limit=200000;
+    bit in_reset=1;
     task run_phase(uvm_phase phase);
+      item_t item;
+      void'(uvm_config_db #(int unsigned)::get(this,"","drain_time_ns",drain_time_ns));
+      void'(uvm_config_db #(int unsigned)::get(this,"","decode_limit",decode_limit));
+      if(drain_time_ns) phase.phase_done.set_drain_time(this,drain_time_ns*1ns);
       forever begin
-        item_t item;
-        @(posedge bus.pclk);
-        if(bus.presetn!==1 || !(bus.psel===1 && bus.penable===1 && bus.pready===1)) continue;
-        item=item_t::type_id::create("sample");
-        item.address=bus.paddr; item.data=bus.pwdata; item.write=bus.pwrite;
-        item.strobes=bus.pstrb; item.protection={bus.pnse,bus.pprot};
-        item.request_user=bus.pauser; item.write_user=bus.pwuser;
-        item.read_user=bus.pruser; item.response_user=bus.pbuser;
-        item.read_data=bus.prdata; item.status=bus.pslverr===0?0:1;
-        observed.write(item);
+        bit complete;
+        @(bus.monitor_cb);
+        in_reset=bus.monitor_cb.presetn!==1;
+        complete=0;
+        if(item!=null) begin
+          if(in_reset) begin item.status=2; item.aborted_by_reset=1; complete=1; end
+          else if(bus.monitor_cb.psel!==1 || bus.monitor_cb.penable!==1) begin
+            item.status=3; item.malformed=1; complete=1;
+          end else if(bus.monitor_cb.pready===1) begin
+            item.read_user=bus.monitor_cb.pruser; item.response_user=bus.monitor_cb.pbuser;
+            item.read_data=bus.monitor_cb.prdata; item.status=bus.monitor_cb.pslverr===0?0:1; complete=1;
+          end else begin
+            item.wait_cycles++;
+            if(decode_limit && item.wait_cycles>=decode_limit) begin
+              item.status=4; item.malformed=1; complete=1;
+            end
+          end
+          if(complete) begin
+            item.finished=$time; outstanding=0; observed.write(item); outstanding_ap.write(0);
+            item=null; phase.drop_objection(this);
+          end
+        end
+        if(!in_reset && item==null && bus.monitor_cb.psel===1 && bus.monitor_cb.penable===0) begin
+          phase.raise_objection(this);
+          item=item_t::type_id::create("access"); item.started=$time;
+          item.address=bus.monitor_cb.paddr; item.data=bus.monitor_cb.pwdata;
+          item.write=bus.monitor_cb.pwrite; item.strobes=bus.monitor_cb.pstrb;
+          item.protection={bus.monitor_cb.pnse,bus.monitor_cb.pprot};
+          item.request_user=bus.monitor_cb.pauser; item.write_user=bus.monitor_cb.pwuser;
+          item.wakeup=bus.monitor_cb.pwakeup; outstanding=1; outstanding_ap.write(1);
+        end
       end
     endtask
   endclass
