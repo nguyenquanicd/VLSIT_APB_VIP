@@ -13,4 +13,5 @@ base/vlsit_vip_base_pkg.sv
 hdl/apb_chk_pkg.sv
 hdl/apb_checker.sv
 hdl/apb_if.sv
+hdl/apb_responder_if.sv
 uvm/apb_vip_pkg.sv

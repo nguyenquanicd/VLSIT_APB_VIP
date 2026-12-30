@@ -41,4 +41,5 @@ package apb_vip_pkg;
   `include "apb_seq_list.svh"
 
   `include "apb_access_list_seq.svh"
+  `include "apb_responder.svh"
 endpackage

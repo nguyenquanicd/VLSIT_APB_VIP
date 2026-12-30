@@ -124,3 +124,13 @@ File lists in `sim/`: `apb_vip.f` (VIP only), `apb_vip_lint.f` (hdl only), `quic
 ## Extended transfers
 
 [Block API, protocol options and limitations](spec/block_api.md) · Development source, verification deferred.
+
+
+## Responder extension
+
+Parameterized APB target with APB5 wakeup, user fields, byte lanes and programmable wait/error responses. [Integration and limitations](spec/responder.md). Verification deferred.
+
+
+Use a separate responder instance in place of the existing device driver. AW selects 1–32 address bits, DW selects 8, 16 or 32 data bits. UW controls user width.
+
+**Current limits** — APB5 parity and wide host adaptation remain open.

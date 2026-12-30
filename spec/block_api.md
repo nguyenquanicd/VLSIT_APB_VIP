@@ -5,3 +5,10 @@ Create apb_access_list_seq on the host sequencer. Use append(address, is_write, 
 After start returns, completed contains issued items with data, status, waits and error information. An error stops the queue by default and preserves unissued accesses. Disable stop_on_error to continue. Do not resubmit an accessed item by reference.
 
 The approved APB4 width profile is unchanged. This extension is outside the signed baseline and has no verification results.
+
+
+## Updated scope
+
+APB4 access list plus parameterized APB4/5 target. Use a separate responder instance in place of the existing device driver. AW selects 1–32 address bits, DW selects 8, 16 or 32 data bits. UW controls user width.
+
+APB5 parity and wide host adaptation remain open. See [responder usage](responder.md).
