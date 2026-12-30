@@ -83,3 +83,5 @@ See [mixed reads and writes, wake timing and target startup](spec/train.md).
 ## Multi-peripheral access
 
 See [APB routing and register access](spec/routing.md) for per-target selects, APB3 bridges and APB4/APB5 UVM register adapters.
+
+Both register adapters translate UVM_WRITE and UVM_BURST_WRITE to writes. The register map supplies one bus operation at a time.

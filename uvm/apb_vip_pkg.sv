@@ -60,7 +60,7 @@ package apb_vip_pkg;
         `uvm_fatal("APB_RAL","Register map operation exceeds APB geometry")
         return null;
       end
-      q.addr=rw.addr; q.write=rw.kind==UVM_WRITE;
+      q.addr=rw.addr; q.write=rw.kind inside {UVM_WRITE,UVM_BURST_WRITE};
       q.wdata=q.write?rw.data:'0;
       q.strb=q.write?rw.byte_en:'0;
       q.prot=protection; q.gap_cycles=0; q.wait_cycles=0;

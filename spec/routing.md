@@ -47,3 +47,5 @@ For the reverse direction use apb3_requester on an external requester's bus. Thi
 Match the register map bus width to DW/8 and use byte addressing. The fixed APB4 adapter uses apb_item and the parameterized APB5 adapter uses transfer_item. The drivers complete the original object. Both adapters map register byte enables onto write strobes. Read strobes are zero and the returning read covers all lanes. Use full-word writes on APB3 routes. The typed adapter also carries the configured protection, request_user and write_user.
 
 Out-of-range addresses or oversized bus operations are fatal configuration errors. Failed transfers, malformed items, timeout and reset return UVM_NOT_OK. Unknown data in an enabled lane returns UVM_HAS_X on an otherwise successful completion. For explicit prediction disable automatic prediction and connect the typed monitor's observed port to a uvm_reg_predictor specialized on the same transfer_item type. Use a single upstream monitor for the global map to avoid duplicate predictions.
+
+Both register adapters translate UVM_WRITE and UVM_BURST_WRITE to writes. The register map supplies one bus operation at a time.

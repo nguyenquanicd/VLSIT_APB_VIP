@@ -573,7 +573,7 @@ endclass
         `uvm_fatal("APB_RAL","Register map operation exceeds APB geometry")
         return null;
       end
-      q.address=rw.addr; q.write=rw.kind==UVM_WRITE;
+      q.address=rw.addr; q.write=rw.kind inside {UVM_WRITE,UVM_BURST_WRITE};
       q.data=q.write?rw.data:'0;
       q.strobes=q.write?rw.byte_en:'0;
       q.protection=protection;
