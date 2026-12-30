@@ -19,3 +19,8 @@ Parameterized APB target with APB5 wakeup, user fields, byte lanes and programma
 ## Unreleased extended profile
 
 APB5 variable-width host, parity generation and byte packing. See [integration notes](spec/extensions.md).
+
+
+## Parameterized APB5 UVM host
+
+See the [profile API and configuration](spec/profiles.md). Runtime qualification is deferred.

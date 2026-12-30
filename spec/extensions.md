@@ -6,7 +6,7 @@ Instantiate apb5_link_if #(AW,DW,UW). Call idle before access or access_bytes. T
 
 ## Integration limits
 
-AW and UW are 1–32 bits. DW is 8, 16 or 32. The APB4 UVM agent remains A32/D32. Parity generation does not imply a safety claim.
+AW and UW are 1–32, DW is 8/16/32. Keep the original APB4 agent for existing A32/D32 sequences.
 
 Use the updated sim/apb_vip.f from the repository root with UVM compiled first. Additional standalone interfaces and modules require explicit instantiation. The default UVM agent does not automatically enable them. Run standalone tasks only while their pins have no other active driver. Provide external reset and timeout handling.
 
@@ -19,3 +19,8 @@ Use the updated sim/apb_vip.f from the repository root with UVM compiled first. 
 ## Reference and evidence
 
 Design reference — Arm IHI 0024E, chapter 5. Development source only. Simulation, conformance, coverage, mutation and independent RTL qualification are NOT_RUN. Never substitute these stimulus utilities for a separately sourced RTL DUT.
+
+
+## Parameterized APB5 UVM host
+
+See the [profile API and configuration](profiles.md). Runtime qualification is deferred.

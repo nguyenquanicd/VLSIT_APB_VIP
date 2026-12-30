@@ -22,7 +22,7 @@ Tie omitted optional inputs low. Drive user response fields through side[0:1]. T
 
 ## Limits
 
-AW and UW are 1–32 bits. DW is 8, 16 or 32. The APB4 UVM agent remains A32/D32. Parity generation does not imply a safety claim. See [extension API](extensions.md) for details. No qualification results.
+AW and UW are 1–32, DW is 8/16/32. Keep the original APB4 agent for existing A32/D32 sequences. See [extension API](extensions.md) for details. No qualification results.
 
 ## Companion API
 
@@ -34,3 +34,8 @@ Use standalone interface tasks only with the corresponding driver quiescent, res
 ## Extended profile
 
 [APB5 variable-width host, parity generation and byte packing](extensions.md). The extended profile documents optional modes beyond the baseline above. Verification is deferred.
+
+
+## Parameterized APB5 UVM host
+
+See the [profile API and configuration](profiles.md). Runtime qualification is deferred.

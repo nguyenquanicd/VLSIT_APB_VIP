@@ -11,9 +11,14 @@ The approved APB4 width profile is unchanged. This extension is outside the sign
 
 APB4 access list plus parameterized APB4/5 target. Use a separate responder instance in place of the existing device driver. AW selects 1–32 address bits, DW selects 8, 16 or 32 data bits. UW controls user width.
 
-AW and UW are 1–32 bits. DW is 8, 16 or 32. The APB4 UVM agent remains A32/D32. Parity generation does not imply a safety claim. See [responder usage](responder.md).
+AW and UW are 1–32, DW is 8/16/32. Keep the original APB4 agent for existing A32/D32 sequences. See [responder usage](responder.md).
 
 
 ## Extended profile
 
 [APB5 variable-width host, parity generation and byte packing](extensions.md). The extended profile documents optional modes beyond the baseline above. Verification is deferred.
+
+
+## Parameterized APB5 UVM host
+
+See the [profile API and configuration](profiles.md). Runtime qualification is deferred.

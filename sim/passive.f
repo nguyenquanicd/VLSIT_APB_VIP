@@ -17,6 +17,7 @@ hdl/apb_if.sv
 hdl/apb_responder_if.sv
 hdl/apb_advanced.sv
 uvm/apb_vip_pkg.sv
+uvm/apb_profile_pkg.sv
 
 // passive
 examples/passive/apb_passive_pkg.sv
