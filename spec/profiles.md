@@ -6,7 +6,7 @@ Create apb_profile_pkg::source_agent #(AW,DW,UW). Set vif in uvm_config_db with 
 
 ## Integration
 
-AW 1–32, data 8/16/32, positive USER width. APB4 sequences keep their original ABI.
+AW 1–32, data 8/16/32, independent nonnegative USER widths. APB4 sequences keep their original ABI.
 
 Use sim/apb_vip.f from the VIP root with the UVM library available. Instantiate optional interfaces explicitly. Assign one owner per driven signal and provide reset and a testbench timeout.
 
@@ -38,3 +38,7 @@ See the [peer and monitor API](peer_modes.md). Runtime qualification is deferred
 ## APB5 consecutive transfers
 
 See [mixed reads and writes, wake timing and target startup](train.md).
+
+## Optional APB5 fields
+
+See [independent USER widths and peripheral adaptation](user_widths.md) for zero-width channels, packet packing and truncation policies.

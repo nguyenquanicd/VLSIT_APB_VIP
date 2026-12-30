@@ -1,18 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Use one parity interface per bus segment. Sideband bits are grouped in bytes.
-interface apb5_link_if #(parameter int AW=32,DW=32,UW=8)(input logic pclk,presetn);
+interface apb5_link_if #(parameter int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW)(input logic pclk,presetn);
   timeunit 1ns; timeprecision 1ps;
   logic [AW-1:0] paddr;
   logic [DW-1:0] pwdata,prdata;
   logic [DW/8-1:0] pstrb;
-  logic [UW-1:0] pauser,pwuser,pruser,pbuser;
+  logic [(AUW>0?AUW:1)-1:0] pauser;
+  logic [(WUW>0?WUW:1)-1:0] pwuser;
+  logic [(RUW>0?RUW:1)-1:0] pruser;
+  logic [(BUW>0?BUW:1)-1:0] pbuser;
   logic psel,penable,pwrite,pready,pslverr,pwakeup,pnse;
   logic [2:0] pprot;
-  function automatic logic [(UW+7)/8-1:0] parity(input logic [UW-1:0] v);
-    logic [8*((UW+7)/8)-1:0] padded;
+  // Compatibility helper for callers using the original uniform UW.
+  localparam int LEGACY_W=UW>0?UW:1;
+  function automatic logic [(LEGACY_W+7)/8-1:0] parity(input logic [LEGACY_W-1:0] v);
+    logic [8*((LEGACY_W+7)/8)-1:0] padded;
     padded=v;
-    for(int i=0;i<(UW+7)/8;i++) parity[i]=~^padded[8*i+:8];
+    for(int i=0;i<(LEGACY_W+7)/8;i++) parity[i]=UW?~^padded[8*i+:8]:1'b0;
   endfunction
   logic [8*((AW+7)/8)-1:0] addr_pad;
   assign addr_pad=paddr;
@@ -26,9 +31,23 @@ interface apb5_link_if #(parameter int AW=32,DW=32,UW=8)(input logic pclk,preset
     assign prdatachk[k]=~^prdata[8*k+:8];
   end
   wire pstrbchk=~^pstrb, preadychk=!pready, pslverrchk=!pslverr;
-  wire [(UW+7)/8-1:0] pauserchk=parity(pauser),pwuserchk=parity(pwuser);
-  wire [(UW+7)/8-1:0] pruserchk=parity(pruser),pbuserchk=parity(pbuser);
-  initial if(AW<1 || AW>32 || !(DW inside {8,16,32}) || UW<1)
+  wire [(((AUW>0?AUW:1)+7)/8)-1:0] pauserchk;
+  wire [8*(((AUW>0?AUW:1)+7)/8)-1:0] pauser_pad=AUW?pauser:'0;
+  for(genvar i=0;i<(((AUW>0?AUW:1)+7)/8);i++)
+    assign pauserchk[i]=AUW?~^pauser_pad[8*i+:8]:1'b0;
+  wire [(((WUW>0?WUW:1)+7)/8)-1:0] pwuserchk;
+  wire [8*(((WUW>0?WUW:1)+7)/8)-1:0] pwuser_pad=WUW?pwuser:'0;
+  for(genvar i=0;i<(((WUW>0?WUW:1)+7)/8);i++)
+    assign pwuserchk[i]=WUW?~^pwuser_pad[8*i+:8]:1'b0;
+  wire [(((RUW>0?RUW:1)+7)/8)-1:0] pruserchk;
+  wire [8*(((RUW>0?RUW:1)+7)/8)-1:0] pruser_pad=RUW?pruser:'0;
+  for(genvar i=0;i<(((RUW>0?RUW:1)+7)/8);i++)
+    assign pruserchk[i]=RUW?~^pruser_pad[8*i+:8]:1'b0;
+  wire [(((BUW>0?BUW:1)+7)/8)-1:0] pbuserchk;
+  wire [8*(((BUW>0?BUW:1)+7)/8)-1:0] pbuser_pad=BUW?pbuser:'0;
+  for(genvar i=0;i<(((BUW>0?BUW:1)+7)/8);i++)
+    assign pbuserchk[i]=BUW?~^pbuser_pad[8*i+:8]:1'b0;
+  initial if(AW<1 || AW>32 || !(DW inside {8,16,32}) || UW<0 || AUW<0 || WUW<0 || RUW<0 || BUW<0)
     $fatal(1,"APB width");
   clocking monitor_cb @(posedge pclk);
     default input #1step;
@@ -41,25 +60,25 @@ interface apb5_link_if #(parameter int AW=32,DW=32,UW=8)(input logic pclk,preset
   endtask
   task automatic access(input bit wr,input logic [AW-1:0] address,
     input logic [DW-1:0] payload,input logic [DW/8-1:0] strobes,
-    input logic [3:0] protection,input logic [UW-1:0] request_user,write_user,
-    output logic [DW-1:0] value,output logic [UW-1:0] read_user,resp_user,
+    input logic [3:0] protection,input logic [(AUW>0?AUW:1)-1:0] request_user, input logic [(WUW>0?WUW:1)-1:0] write_user,
+    output logic [DW-1:0] value,output logic [(RUW>0?RUW:1)-1:0] read_user, output logic [(BUW>0?BUW:1)-1:0] resp_user,
     output int status);
     status=2;
     @(negedge pclk); if(!presetn) begin idle(); return; end
     pwakeup=1; paddr=address; pwrite=wr; pwdata=payload; pstrb=wr?strobes:0;
-    {pnse,pprot}=protection; pauser=request_user; pwuser=write_user; psel=1; penable=0;
+    {pnse,pprot}=protection; pauser=AUW?request_user:'0; pwuser=WUW?write_user:'0; psel=1; penable=0;
     @(negedge pclk); if(!presetn) begin idle(); return; end
     penable=1;
     do @(posedge pclk); while(presetn===1 && pready!==1);
     if(presetn===1) begin
-      status=pslverr===0?0:1; value=prdata; read_user=pruser; resp_user=pbuser;
+      status=pslverr===0?0:1; value=prdata; read_user=RUW?pruser:'0; resp_user=BUW?pbuser:'0;
     end
     @(negedge pclk); idle();
   endtask
   task automatic access_bytes(input bit wr,input longint unsigned address,
       inout logic [7:0] bytes[$],output int status);
     int i,n,lane; logic [DW-1:0] d,v; logic [DW/8-1:0] m;
-    logic [UW-1:0] u,b;
+    logic [(RUW>0?RUW:1)-1:0] u; logic [(BUW>0?BUW:1)-1:0] b;
     status=0; i=0;
     if(address>=(64'h1<<AW) || bytes.size()>(64'h1<<AW)-address) begin status=3; return; end
     while(i<bytes.size()) begin
@@ -77,13 +96,13 @@ typedef struct packed {
     logic [AW-1:0] addr;
     logic [DW-1:0] data;
     logic [DW/8-1:0] mask;
-    logic [UW-1:0] auser,wuser;
+    logic [(AUW>0?AUW:1)-1:0] auser; logic [(WUW>0?WUW:1)-1:0] wuser;
     logic [3:0] protection;
     logic wr;
   } request_t;
   typedef struct packed {
     logic [DW-1:0] data;
-    logic [UW-1:0] ruser,buser;
+    logic [(RUW>0?RUW:1)-1:0] ruser; logic [(BUW>0?BUW:1)-1:0] buser;
     logic error;
     int unsigned waits;
   } response_t;
@@ -107,12 +126,12 @@ typedef struct packed {
             response_t r;
             request_t q;
             do @(posedge pclk); while(psel!==1 || penable!==0);
-            q={paddr,pwdata,pstrb,pauser,pwuser,pnse,pprot,pwrite};
+            q={paddr,pwdata,pstrb,(AUW?pauser:'0),(WUW?pwuser:'0),pnse,pprot,pwrite};
             captured.put(q); pending.get(r);
             @(negedge pclk);
             repeat(r.waits) @(negedge pclk);
             while(awake_samples<startup_cycles) @(negedge pclk);
-            {prdata,pruser,pbuser,pslverr}={r.data,r.ruser,r.buser,r.error}; pready=1;
+            {prdata,pruser,pbuser,pslverr}={r.data,(RUW?r.ruser:'0),(BUW?r.buser:'0),r.error}; pready=1;
             do @(posedge pclk); while(psel!==1 || penable!==1);
             @(negedge pclk); pready=0; pslverr=0;
           end
@@ -134,19 +153,24 @@ endinterface
 module apb_select #(
   parameter int N=1, AW=32, DW=32, UW=8,
   parameter logic [AW-1:0] LOW[N]='{default:'0},
-  parameter logic [AW-1:0] HIGH[N]='{default:'1}
+  parameter logic [AW-1:0] HIGH[N]='{default:'1},
+  parameter int AUW=UW,WUW=UW,RUW=UW,BUW=UW
 )(apb5_link_if upstream, apb5_link_if downstream[N],
   output logic [N-1:0] selected, output logic decode_error);
   timeunit 1ns; timeprecision 1ps;
   wire [N-1:0] hit,ready,err;
   wire [DW-1:0] data[N];
-  wire [UW-1:0] ruser[N],buser[N];
+  wire [(RUW>0?RUW:1)-1:0] ruser[N];
+  wire [(BUW>0?BUW:1)-1:0] buser[N];
 
   for(genvar i=0;i<N;i++) begin : route
     initial begin
       if(LOW[i]>HIGH[i]) $fatal(1,"Reversed APB address range %0d",i);
       if($bits(downstream[i].paddr)!=AW || $bits(downstream[i].prdata)!=DW ||
-         $bits(downstream[i].pauser)!=UW) $fatal(1,"APB target widths disagree");
+         downstream[i].AUW!=AUW ||
+         downstream[i].WUW!=WUW ||
+         downstream[i].RUW!=RUW ||
+         downstream[i].BUW!=BUW) $fatal(1,"APB target widths disagree");
     end
     assign hit[i]=upstream.paddr>=LOW[i] && upstream.paddr<=HIGH[i];
     assign downstream[i].psel=selected[i];
@@ -158,16 +182,19 @@ module apb_select #(
     assign downstream[i].pnse=upstream.pnse;
     assign downstream[i].pstrb=upstream.pstrb;
     assign downstream[i].pwdata=upstream.pwdata;
-    assign downstream[i].pauser=upstream.pauser;
-    assign downstream[i].pwuser=upstream.pwuser;
+    assign downstream[i].pauser=AUW?upstream.pauser:'0;
+    assign downstream[i].pwuser=WUW?upstream.pwuser:'0;
     assign ready[i]=downstream[i].pready;
     assign err[i]=downstream[i].pslverr;
     assign data[i]=downstream[i].prdata;
-    assign ruser[i]=downstream[i].pruser;
-    assign buser[i]=downstream[i].pbuser;
+    assign ruser[i]=RUW?downstream[i].pruser:'0;
+    assign buser[i]=BUW?downstream[i].pbuser:'0;
   end
   initial if(N<1 || $bits(upstream.paddr)!=AW || $bits(upstream.prdata)!=DW ||
-             $bits(upstream.pauser)!=UW) $fatal(1,"APB select geometry mismatch");
+             upstream.AUW!=AUW ||
+         upstream.WUW!=WUW ||
+         upstream.RUW!=RUW ||
+         upstream.BUW!=BUW) $fatal(1,"APB select geometry mismatch");
   always_comb begin
     selected='0; decode_error=0;
     if(upstream.presetn===1 && upstream.psel===1) begin
@@ -224,4 +251,48 @@ module apb3_requester #(parameter int AW=32,DW=32,parameter bit [3:0] PROTECTION
   assign pready=bus.pready;
   assign pslverr=bus.pslverr;
   assign prdata=bus.prdata;
+endmodule
+
+// Insert at a leaf of apb_select to adapt independent USER widths.
+// No clock crossing. A rejected request never selects the peripheral.
+module apb_user_resize #(parameter bit REJECT_REQUEST_LOSS=1,ERROR_RESPONSE_LOSS=1)(
+  apb5_link_if upstream, apb5_link_if downstream,
+  output logic request_loss,response_loss
+);
+  timeunit 1ns; timeprecision 1ps;
+  initial if(upstream.AW!=downstream.AW || upstream.DW!=downstream.DW)
+    $fatal(1,"APB USER adapter requires matching address and data widths");
+  always_comb begin
+    request_loss=0;
+    response_loss=0;
+    if(upstream.presetn===1 && upstream.psel===1) begin
+      if(upstream.AUW>downstream.AUW && (upstream.pauser>>downstream.AUW)!=='0)
+        request_loss=1;
+      if(upstream.pwrite===1 && upstream.WUW>downstream.WUW &&
+         (upstream.pwuser>>downstream.WUW)!=='0) request_loss=1;
+    end
+    downstream.psel=upstream.psel && !(request_loss && REJECT_REQUEST_LOSS);
+    downstream.penable=upstream.penable && !(request_loss && REJECT_REQUEST_LOSS);
+    downstream.paddr=upstream.paddr; downstream.pwrite=upstream.pwrite;
+    downstream.pprot=upstream.pprot; downstream.pnse=upstream.pnse;
+    downstream.pwakeup=upstream.pwakeup;
+    downstream.pwdata=upstream.pwdata; downstream.pstrb=upstream.pstrb;
+    downstream.pauser=(upstream.AUW && downstream.AUW)?upstream.pauser:'0;
+    downstream.pwuser=(upstream.WUW && downstream.WUW)?upstream.pwuser:'0;
+    upstream.pready=downstream.pready; upstream.pslverr=downstream.pslverr;
+    upstream.prdata=downstream.prdata;
+    upstream.pruser=(upstream.RUW && downstream.RUW)?downstream.pruser:'0;
+    upstream.pbuser=(upstream.BUW && downstream.BUW)?downstream.pbuser:'0;
+    if(request_loss && REJECT_REQUEST_LOSS) begin
+      upstream.pready=upstream.penable; upstream.pslverr=upstream.penable;
+      upstream.prdata='0; upstream.pruser='0; upstream.pbuser='0;
+    end else if(upstream.presetn===1 && upstream.psel===1 &&
+                upstream.penable===1 && downstream.pready===1) begin
+      if(downstream.BUW>upstream.BUW && (downstream.pbuser>>upstream.BUW)!=='0)
+        response_loss=1;
+      if(upstream.pwrite===0 && downstream.pslverr===0 && downstream.RUW>upstream.RUW &&
+         (downstream.pruser>>upstream.RUW)!=='0) response_loss=1;
+      if(response_loss && ERROR_RESPONSE_LOSS) upstream.pslverr=1;
+    end
+  end
 endmodule

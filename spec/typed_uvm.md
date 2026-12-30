@@ -25,3 +25,7 @@ See [mixed reads and writes, wake timing and target startup](train.md).
 ## Multi-peripheral access
 
 See [APB routing and register access](routing.md) for per-target selects, APB3 bridges and APB4/APB5 UVM register adapters.
+
+## Optional APB5 fields
+
+See [independent USER widths and peripheral adaptation](user_widths.md) for zero-width channels, packet packing and truncation policies.

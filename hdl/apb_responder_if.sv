@@ -22,14 +22,14 @@ package apb_responder_pkg;
   endclass
 endpackage
 
-interface apb_responder_if #(parameter int AW=32, DW=32, UW=8) (
+interface apb_responder_if #(parameter int AW=32, DW=32, UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW) (
   input logic clk,rst_n,
   input logic psel,penable,pwrite,pwakeup,
   input logic [AW-1:0] paddr, input logic [DW-1:0] pwdata,
   input logic [DW/8-1:0] pstrb, input logic [2:0] pprot,
-  input logic [UW-1:0] pauser,pwuser,
+  input logic [(AUW>0?AUW:1)-1:0] pauser, input logic [(WUW>0?WUW:1)-1:0] pwuser,
   output logic pready,pslverr,output logic [DW-1:0] prdata,
-  output logic [UW-1:0] pruser,pbuser
+  output logic [(RUW>0?RUW:1)-1:0] pruser, output logic [(BUW>0?BUW:1)-1:0] pbuser
 );
   timeunit 1ns; timeprecision 1ps;
   import apb_responder_pkg::*;
@@ -47,7 +47,7 @@ interface apb_responder_if #(parameter int AW=32, DW=32, UW=8) (
     else if(!replies.try_get(p)) p=new();
   endtask
 
-  initial if(!(DW inside {8,16,32}) || AW<1 || AW>32 || UW<1) $fatal(1,"Invalid APB widths");
+  initial if(!(DW inside {8,16,32}) || AW<1 || AW>32 || UW<0 || AUW<0 || WUW<0 || RUW<0 || BUW<0) $fatal(1,"Invalid APB widths");
 
   task automatic idle();
     pready=0; pslverr=0; prdata=0; pruser=0; pbuser=0;
@@ -58,16 +58,16 @@ interface apb_responder_if #(parameter int AW=32, DW=32, UW=8) (
     do @(posedge clk); while(psel!==1 || penable!==0);
     q=new(); q.address=paddr; q.write=pwrite; q.meta={pwakeup,pprot};
     q.data.push_back(pwdata); q.mask.push_back(pstrb); 
-    for(int j=0;j<UW;j+=32) begin
-      q.side.push_back(pauser>>j); q.side.push_back(pwuser>>j);
+    for(int j=0;j<AUW || j<WUW;j+=32) begin
+      q.side.push_back(AUW?pauser>>j:0); q.side.push_back(WUW?pwuser>>j:0);
     end
     request_reply(q,r);
     repeat(r.delay_cycles) @(posedge clk);
     @(negedge clk); pready=1; pslverr=r.code[0]; prdata=r.word(0);
     pruser=0; pbuser=0;
-    for(int j=0;j<UW;j+=32) begin
-      pruser|=UW'(r.aux(2*(j/32)))<<j;
-      pbuser|=UW'(r.aux(2*(j/32)+1))<<j;
+    for(int j=0;j<RUW || j<BUW;j+=32) begin
+      if(RUW) pruser|=$bits(pruser)'(r.aux(2*(j/32)))<<j;
+      if(BUW) pbuser|=$bits(pbuser)'(r.aux(2*(j/32)+1))<<j;
     end
     do @(posedge clk); while(!(psel && penable));
     @(negedge clk); idle();

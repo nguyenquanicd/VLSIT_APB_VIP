@@ -6,7 +6,7 @@ Run target() on apb5_link_if with an external manager. Get a request_t from capt
 
 ## Integration
 
-AW 1–32, data 8/16/32, positive USER width. APB4 sequences keep their original ABI.
+AW 1–32, data 8/16/32, independent nonnegative USER widths. APB4 sequences keep their original ABI.
 
 Use sim/apb_vip.f from the VIP root with the UVM library available. Instantiate optional interfaces explicitly. Assign one owner per driven signal and provide reset and a testbench timeout.
 
@@ -33,3 +33,7 @@ See the [peer and monitor API](peer_modes.md). Runtime qualification is deferred
 ## Multi-peripheral access
 
 See [APB routing and register access](routing.md) for per-target selects, APB3 bridges and APB4/APB5 UVM register adapters.
+
+## Optional APB5 fields
+
+See [independent USER widths and peripheral adaptation](user_widths.md) for zero-width channels, packet packing and truncation policies.

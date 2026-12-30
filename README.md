@@ -133,7 +133,7 @@ Parameterized APB target with APB5 wakeup, user fields, byte lanes and programma
 
 Use a separate responder instance in place of the existing device driver. AW selects 1–32 address bits, DW selects 8, 16 or 32 data bits. UW controls user width.
 
-**Current limits** — AW 1–32, data 8/16/32, positive USER width. APB4 sequences keep their original ABI.
+**Current limits** — AW 1–32, data 8/16/32, independent nonnegative USER widths. APB4 sequences keep their original ABI.
 
 
 ## Extended profile
@@ -189,3 +189,7 @@ See [mixed reads and writes, wake timing and target startup](spec/train.md).
 ## Multi-peripheral access
 
 See [APB routing and register access](spec/routing.md) for per-target selects, APB3 bridges and APB4/APB5 UVM register adapters.
+
+## Optional APB5 fields
+
+See [independent USER widths and peripheral adaptation](spec/user_widths.md) for zero-width channels, packet packing and truncation policies.

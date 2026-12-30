@@ -4,8 +4,8 @@ package apb_profile_pkg;
   import uvm_pkg::*;
   `include "uvm_macros.svh"
 
-  class transfer_item #(int AW=32,DW=32,UW=8) extends uvm_sequence_item;
-    typedef transfer_item #(AW,DW,UW) self_t;
+  class transfer_item #(int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW) extends uvm_sequence_item;
+    typedef transfer_item #(AW,DW,UW,AUW,WUW,RUW,BUW) self_t;
     `uvm_object_param_utils(self_t)
 
     rand bit write;
@@ -13,9 +13,15 @@ package apb_profile_pkg;
     rand logic [DW-1:0] data;
     rand logic [DW/8-1:0] strobes;
     rand logic [3:0] protection;
-    rand logic [UW-1:0] request_user,write_user;
+    rand logic [(AUW>0?AUW:1)-1:0] request_user;
+    rand logic [(WUW>0?WUW:1)-1:0] write_user;
     logic [DW-1:0] read_data;
-    logic [UW-1:0] read_user,response_user;
+    logic [(RUW>0?RUW:1)-1:0] read_user;
+    logic [(BUW>0?BUW:1)-1:0] response_user;
+    constraint absent_user {
+      if(AUW==0) request_user==0;
+      if(WUW==0) write_user==0;
+    }
     constraint read_mask { !write -> strobes==0; }
 
     int status;
@@ -81,9 +87,9 @@ package apb_profile_pkg;
 
 
   // One sequencer grant owns the complete same-peripheral transfer train.
-  class train_item #(int AW=32,DW=32,UW=8) extends transfer_item #(AW,DW,UW);
-    typedef train_item #(AW,DW,UW) self_t;
-    typedef transfer_item #(AW,DW,UW) item_t;
+  class train_item #(int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW) extends transfer_item #(AW,DW,UW,AUW,WUW,RUW,BUW);
+    typedef train_item #(AW,DW,UW,AUW,WUW,RUW,BUW) self_t;
+    typedef transfer_item #(AW,DW,UW,AUW,WUW,RUW,BUW) item_t;
     `uvm_object_param_utils(self_t)
     item_t beats[$];
     int unsigned lead_cycles,tail_cycles,completed;
@@ -130,10 +136,10 @@ package apb_profile_pkg;
     endfunction
   endclass
 
-  class train_seq #(int AW=32,DW=32,UW=8) extends uvm_sequence #(transfer_item #(AW,DW,UW));
-    typedef train_seq #(AW,DW,UW) self_t;
+  class train_seq #(int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW) extends uvm_sequence #(transfer_item #(AW,DW,UW,AUW,WUW,RUW,BUW));
+    typedef train_seq #(AW,DW,UW,AUW,WUW,RUW,BUW) self_t;
     `uvm_object_param_utils(self_t)
-    train_item #(AW,DW,UW) train;
+    train_item #(AW,DW,UW,AUW,WUW,RUW,BUW) train;
     function new(string name="train_seq");
       super.new(name); train=new();
     endfunction
@@ -142,10 +148,10 @@ package apb_profile_pkg;
     endtask
   endclass
 
-  class source_driver #(int AW=32,DW=32,UW=8) extends uvm_driver #(transfer_item #(AW,DW,UW));
-    typedef source_driver #(AW,DW,UW) self_t;
+  class source_driver #(int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW) extends uvm_driver #(transfer_item #(AW,DW,UW,AUW,WUW,RUW,BUW));
+    typedef source_driver #(AW,DW,UW,AUW,WUW,RUW,BUW) self_t;
     `uvm_component_param_utils(self_t)
-    typedef virtual apb5_link_if #(AW,DW,UW) vif_t;
+    typedef virtual apb5_link_if #(AW,DW,UW,AUW,WUW,RUW,BUW) vif_t;
     vif_t bus;
     int unsigned watchdog=100000;
     function new(string name,uvm_component parent);
@@ -158,8 +164,8 @@ package apb_profile_pkg;
       void'(uvm_config_db #(int unsigned)::get(this,"","watchdog",watchdog));
     endfunction
 
-    typedef train_item #(AW,DW,UW) train_t;
-    typedef transfer_item #(AW,DW,UW) beat_t;
+    typedef train_item #(AW,DW,UW,AUW,WUW,RUW,BUW) train_t;
+    typedef transfer_item #(AW,DW,UW,AUW,WUW,RUW,BUW) beat_t;
     task drive_train(train_t tr);
       beat_t active_beat;
       train_t nested;
@@ -193,7 +199,7 @@ package apb_profile_pkg;
             bus.psel=1; bus.penable=0;
             bus.paddr=active_beat.address; bus.pwrite=active_beat.write;
             bus.pwdata=active_beat.data; bus.pstrb=active_beat.strobes;
-            bus.pauser=active_beat.request_user; bus.pwuser=active_beat.write_user;
+            bus.pauser=AUW?active_beat.request_user:'0; bus.pwuser=WUW?active_beat.write_user:'0;
             {bus.pnse,bus.pprot}=active_beat.protection;
             @(negedge bus.pclk);
             bus.penable=1;
@@ -202,8 +208,8 @@ package apb_profile_pkg;
               if(bus.monitor_cb.presetn!==1) begin tr.status=2; break; end
               if(bus.monitor_cb.pready===1) begin
                 active_beat.read_data=bus.monitor_cb.prdata;
-                active_beat.read_user=bus.monitor_cb.pruser;
-                active_beat.response_user=bus.monitor_cb.pbuser;
+                active_beat.read_user=RUW?bus.monitor_cb.pruser:'0;
+                active_beat.response_user=BUW?bus.monitor_cb.pbuser:'0;
                 active_beat.status=bus.monitor_cb.pslverr===0?0:
                                    bus.monitor_cb.pslverr===1?1:3;
                 active_beat.malformed=active_beat.status==3;
@@ -277,11 +283,11 @@ package apb_profile_pkg;
     endtask
   endclass
 
-  class transfer_monitor #(int AW=32,DW=32,UW=8) extends uvm_monitor;
-    typedef transfer_monitor #(AW,DW,UW) self_t;
+  class transfer_monitor #(int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW) extends uvm_monitor;
+    typedef transfer_monitor #(AW,DW,UW,AUW,WUW,RUW,BUW) self_t;
     `uvm_component_param_utils(self_t)
-    typedef virtual apb5_link_if #(AW,DW,UW) vif_t;
-    typedef transfer_item #(AW,DW,UW) item_t;
+    typedef virtual apb5_link_if #(AW,DW,UW,AUW,WUW,RUW,BUW) vif_t;
+    typedef transfer_item #(AW,DW,UW,AUW,WUW,RUW,BUW) item_t;
     uvm_analysis_port #(int unsigned) outstanding_ap;
     uvm_analysis_port #(item_t) observed;
     vif_t bus;
@@ -298,9 +304,9 @@ package apb_profile_pkg;
     bit in_reset=1;
     function bit changed_request(item_t q);
       if(bus.monitor_cb.pwrite!==q.write || bus.monitor_cb.paddr!==q.address ||
-         bus.monitor_cb.pauser!==q.request_user || bus.monitor_cb.pstrb!==q.strobes ||
+         (AUW && bus.monitor_cb.pauser!==q.request_user) || bus.monitor_cb.pstrb!==q.strobes ||
          {bus.monitor_cb.pnse,bus.monitor_cb.pprot}!==q.protection) return 1;
-      if(q.write && (bus.monitor_cb.pwdata!==q.data || bus.monitor_cb.pwuser!==q.write_user)) return 1;
+      if(q.write && (bus.monitor_cb.pwdata!==q.data || (WUW && bus.monitor_cb.pwuser!==q.write_user))) return 1;
       return 0;
     endfunction
     task run_phase(uvm_phase phase);
@@ -322,7 +328,7 @@ package apb_profile_pkg;
             item.status=3; item.malformed=1; complete=1;
           end else if(bus.monitor_cb.pready===1) begin
             last_completed=1; last_write=item.write;
-            item.read_user=bus.monitor_cb.pruser; item.response_user=bus.monitor_cb.pbuser;
+            item.read_user=RUW?bus.monitor_cb.pruser:'0; item.response_user=BUW?bus.monitor_cb.pbuser:'0;
             item.read_data=bus.monitor_cb.prdata; item.status=bus.monitor_cb.pslverr===0?0:1; complete=1;
           end else begin
             item.wait_cycles++;
@@ -345,7 +351,7 @@ package apb_profile_pkg;
           item.address=bus.monitor_cb.paddr; item.data=bus.monitor_cb.pwdata;
           item.write=bus.monitor_cb.pwrite; item.strobes=bus.monitor_cb.pstrb;
           item.protection={bus.monitor_cb.pnse,bus.monitor_cb.pprot};
-          item.request_user=bus.monitor_cb.pauser; item.write_user=bus.monitor_cb.pwuser;
+          item.request_user=AUW?bus.monitor_cb.pauser:'0; item.write_user=WUW?bus.monitor_cb.pwuser:'0;
           item.malformed=$isunknown({bus.monitor_cb.pwrite,item.address,item.protection,item.strobes}) ||
                          (!item.write && item.strobes!='0);
           item.wakeup=bus.monitor_cb.pwakeup; outstanding=1; outstanding_ap.write(1);
@@ -354,10 +360,10 @@ package apb_profile_pkg;
     endtask
   endclass
 
-class apb_transfer_coverage #(int AW=32,DW=32,UW=8) extends uvm_subscriber #(transfer_item #(AW,DW,UW));
-  typedef apb_transfer_coverage #(AW,DW,UW) self_t;
+class apb_transfer_coverage #(int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW) extends uvm_subscriber #(transfer_item #(AW,DW,UW,AUW,WUW,RUW,BUW));
+  typedef apb_transfer_coverage #(AW,DW,UW,AUW,WUW,RUW,BUW) self_t;
   `uvm_component_param_utils(self_t)
-  typedef transfer_item #(AW,DW,UW) item_t;
+  typedef transfer_item #(AW,DW,UW,AUW,WUW,RUW,BUW) item_t;
   // COV-APB-OUTCOME
   covergroup outcomes with function sample(bit aborted,bit malformed);
     option.per_instance=1;
@@ -396,16 +402,16 @@ class apb_transfer_coverage #(int AW=32,DW=32,UW=8) extends uvm_subscriber #(tra
   endfunction
 endclass
 
-  class source_agent #(int AW=32,DW=32,UW=8) extends uvm_agent;
-    typedef source_agent #(AW,DW,UW) self_t;
+  class source_agent #(int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW) extends uvm_agent;
+    typedef source_agent #(AW,DW,UW,AUW,WUW,RUW,BUW) self_t;
     `uvm_component_param_utils(self_t)
-    typedef uvm_sequencer #(transfer_item #(AW,DW,UW)) sequencer_t;
-    typedef source_driver #(AW,DW,UW) driver_t;
+    typedef uvm_sequencer #(transfer_item #(AW,DW,UW,AUW,WUW,RUW,BUW)) sequencer_t;
+    typedef source_driver #(AW,DW,UW,AUW,WUW,RUW,BUW) driver_t;
     sequencer_t sequencer;
     driver_t driver;
-    typedef transfer_monitor #(AW,DW,UW) monitor_t;
+    typedef transfer_monitor #(AW,DW,UW,AUW,WUW,RUW,BUW) monitor_t;
     monitor_t monitor;
-    typedef apb_transfer_coverage #(AW,DW,UW) coverage_t;
+    typedef apb_transfer_coverage #(AW,DW,UW,AUW,WUW,RUW,BUW) coverage_t;
     coverage_t coverage;
     bit en_cov=1;
     function new(string name,uvm_component parent);
@@ -428,10 +434,10 @@ endclass
     endfunction
   endclass
 
-  class access_seq #(int AW=32,DW=32,UW=8) extends uvm_sequence #(transfer_item #(AW,DW,UW));
-    typedef access_seq #(AW,DW,UW) self_t;
+  class access_seq #(int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW) extends uvm_sequence #(transfer_item #(AW,DW,UW,AUW,WUW,RUW,BUW));
+    typedef access_seq #(AW,DW,UW,AUW,WUW,RUW,BUW) self_t;
     `uvm_object_param_utils(self_t)
-    typedef transfer_item #(AW,DW,UW) item_t;
+    typedef transfer_item #(AW,DW,UW,AUW,WUW,RUW,BUW) item_t;
     rand item_t access_item;
     item_t last_item;
     bit prepared;
@@ -455,8 +461,8 @@ endclass
     endtask
   endclass
 
-  class read_seq #(int AW=32,DW=32,UW=8) extends access_seq #(AW,DW,UW);
-    typedef read_seq #(AW,DW,UW) self_t;
+  class read_seq #(int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW) extends access_seq #(AW,DW,UW,AUW,WUW,RUW,BUW);
+    typedef read_seq #(AW,DW,UW,AUW,WUW,RUW,BUW) self_t;
     `uvm_object_param_utils(self_t)
     constraint variant { !access_item.write; }
     function new(string name="read_seq");
@@ -464,8 +470,8 @@ endclass
     endfunction
   endclass
 
-  class write_seq #(int AW=32,DW=32,UW=8) extends access_seq #(AW,DW,UW);
-    typedef write_seq #(AW,DW,UW) self_t;
+  class write_seq #(int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW) extends access_seq #(AW,DW,UW,AUW,WUW,RUW,BUW);
+    typedef write_seq #(AW,DW,UW,AUW,WUW,RUW,BUW) self_t;
     `uvm_object_param_utils(self_t)
     constraint variant { access_item.write; }
     function new(string name="write_seq");
@@ -473,8 +479,8 @@ endclass
     endfunction
   endclass
 
-  class full_write_seq #(int AW=32,DW=32,UW=8) extends access_seq #(AW,DW,UW);
-    typedef full_write_seq #(AW,DW,UW) self_t;
+  class full_write_seq #(int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW) extends access_seq #(AW,DW,UW,AUW,WUW,RUW,BUW);
+    typedef full_write_seq #(AW,DW,UW,AUW,WUW,RUW,BUW) self_t;
     `uvm_object_param_utils(self_t)
     constraint variant { access_item.write; access_item.strobes=='1; }
     function new(string name="full_write_seq");
@@ -482,8 +488,8 @@ endclass
     endfunction
   endclass
 
-  class one_lane_seq #(int AW=32,DW=32,UW=8) extends access_seq #(AW,DW,UW);
-    typedef one_lane_seq #(AW,DW,UW) self_t;
+  class one_lane_seq #(int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW) extends access_seq #(AW,DW,UW,AUW,WUW,RUW,BUW);
+    typedef one_lane_seq #(AW,DW,UW,AUW,WUW,RUW,BUW) self_t;
     `uvm_object_param_utils(self_t)
     constraint variant { access_item.write; $onehot(access_item.strobes); }
     function new(string name="one_lane_seq");
@@ -491,8 +497,8 @@ endclass
     endfunction
   endclass
 
-  class boundary_seq #(int AW=32,DW=32,UW=8) extends access_seq #(AW,DW,UW);
-    typedef boundary_seq #(AW,DW,UW) self_t;
+  class boundary_seq #(int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW) extends access_seq #(AW,DW,UW,AUW,WUW,RUW,BUW);
+    typedef boundary_seq #(AW,DW,UW,AUW,WUW,RUW,BUW) self_t;
     `uvm_object_param_utils(self_t)
     constraint variant { access_item.address inside {0,{AW{1'b1}}-(DW/8-1)}; }
     function new(string name="boundary_seq");
@@ -500,8 +506,8 @@ endclass
     endfunction
   endclass
 
-  class privileged_seq #(int AW=32,DW=32,UW=8) extends access_seq #(AW,DW,UW);
-    typedef privileged_seq #(AW,DW,UW) self_t;
+  class privileged_seq #(int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW) extends access_seq #(AW,DW,UW,AUW,WUW,RUW,BUW);
+    typedef privileged_seq #(AW,DW,UW,AUW,WUW,RUW,BUW) self_t;
     `uvm_object_param_utils(self_t)
     constraint variant { access_item.protection[0]; }
     function new(string name="privileged_seq");
@@ -511,15 +517,16 @@ endclass
 
   // A byte range is one sequencer reservation. Each APB access has independent
   // response sidebands and is also visible through the passive monitor.
-  class byte_span_seq #(int AW=32,DW=32,UW=8) extends uvm_sequence #(transfer_item #(AW,DW,UW));
-    typedef byte_span_seq #(AW,DW,UW) self_t;
-    typedef transfer_item #(AW,DW,UW) item_t;
+  class byte_span_seq #(int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW) extends uvm_sequence #(transfer_item #(AW,DW,UW,AUW,WUW,RUW,BUW));
+    typedef byte_span_seq #(AW,DW,UW,AUW,WUW,RUW,BUW) self_t;
+    typedef transfer_item #(AW,DW,UW,AUW,WUW,RUW,BUW) item_t;
     `uvm_object_param_utils(self_t)
     bit write_en;
     longint unsigned start_addr;
     logic [7:0] bytes[$];
     logic [3:0] protection='0;
-    logic [UW-1:0] request_user='0,write_user='0;
+    logic [(AUW>0?AUW:1)-1:0] request_user='0;
+    logic [(WUW>0?WUW:1)-1:0] write_user='0;
     item_t accesses[$];
     int unsigned completed,status;
     function new(string name="byte_span_seq");
@@ -556,11 +563,12 @@ endclass
   endclass
 
   // The driver completes the original request in place.
-  class apb5_reg_adapter #(int AW=32,DW=32,UW=8) extends uvm_reg_adapter;
-    `uvm_object_param_utils(apb5_reg_adapter #(AW,DW,UW))
-    typedef transfer_item #(AW,DW,UW) item_t;
+  class apb5_reg_adapter #(int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW) extends uvm_reg_adapter;
+    `uvm_object_param_utils(apb5_reg_adapter #(AW,DW,UW,AUW,WUW,RUW,BUW))
+    typedef transfer_item #(AW,DW,UW,AUW,WUW,RUW,BUW) item_t;
     bit [3:0] protection;
-    bit [UW-1:0] request_user,write_user;
+    bit [(AUW>0?AUW:1)-1:0] request_user;
+    bit [(WUW>0?WUW:1)-1:0] write_user;
     function new(string name="apb5_reg_adapter");
       super.new(name);
       supports_byte_enable=1;

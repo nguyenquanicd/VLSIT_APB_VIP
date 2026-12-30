@@ -11,7 +11,7 @@ The approved APB4 width profile is unchanged. This extension is outside the sign
 
 APB4 access list plus parameterized APB4/5 target. Use a separate responder instance in place of the existing device driver. AW selects 1–32 address bits, DW selects 8, 16 or 32 data bits. UW controls user width.
 
-AW 1–32, data 8/16/32, positive USER width. APB4 sequences keep their original ABI. See [responder usage](responder.md).
+AW 1–32, data 8/16/32, independent nonnegative USER widths. APB4 sequences keep their original ABI. See [responder usage](responder.md).
 
 
 ## Extended profile
@@ -37,3 +37,7 @@ See the [combined mode API](combinations.md). Runtime qualification is deferred.
 ## APB5 active and passive UVM observation
 
 See the [peer and monitor API](peer_modes.md). Runtime qualification is deferred.
+
+## Optional APB5 fields
+
+See [independent USER widths and peripheral adaptation](user_widths.md) for zero-width channels, packet packing and truncation policies.

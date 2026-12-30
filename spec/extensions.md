@@ -6,7 +6,7 @@ Instantiate apb5_link_if #(AW,DW,UW). Call idle before access or access_bytes. T
 
 ## Integration limits
 
-AW 1–32, data 8/16/32, positive USER width. APB4 sequences keep their original ABI.
+AW 1–32, data 8/16/32, independent nonnegative USER widths. APB4 sequences keep their original ABI.
 
 Use the updated sim/apb_vip.f from the repository root with UVM compiled first. Additional standalone interfaces and modules require explicit instantiation. The default UVM agent does not automatically enable them. Run standalone tasks only while their pins have no other active driver. Provide external reset and timeout handling.
 
@@ -39,3 +39,7 @@ See the [combined mode API](combinations.md). Runtime qualification is deferred.
 ## APB5 active and passive UVM observation
 
 See the [peer and monitor API](peer_modes.md). Runtime qualification is deferred.
+
+## Optional APB5 fields
+
+See [independent USER widths and peripheral adaptation](user_widths.md) for zero-width channels, packet packing and truncation policies.

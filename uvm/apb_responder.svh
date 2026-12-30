@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-class apb_typed_responder #(int AW=32,DW=32,UW=8) extends uvm_component;
-  typedef apb_typed_responder #(AW,DW,UW) self_t;
-  typedef virtual apb_responder_if #(AW,DW,UW) vif_t;
+class apb_typed_responder #(int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW) extends uvm_component;
+  typedef apb_typed_responder #(AW,DW,UW,AUW,WUW,RUW,BUW) self_t;
+  typedef virtual apb_responder_if #(AW,DW,UW,AUW,WUW,RUW,BUW) vif_t;
   `uvm_component_param_utils(self_t)
   vif_t vif;
   uvm_analysis_port #(apb_responder_pkg::packet) observed;

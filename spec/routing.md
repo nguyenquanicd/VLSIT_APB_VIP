@@ -49,3 +49,7 @@ Match the register map bus width to DW/8 and use byte addressing. The fixed APB4
 Out-of-range addresses or oversized bus operations are fatal configuration errors. Failed transfers, malformed items, timeout and reset return UVM_NOT_OK. Unknown data in an enabled lane returns UVM_HAS_X on an otherwise successful completion. For explicit prediction disable automatic prediction and connect the typed monitor's observed port to a uvm_reg_predictor specialized on the same transfer_item type. Use a single upstream monitor for the global map to avoid duplicate predictions.
 
 Both register adapters translate UVM_WRITE and UVM_BURST_WRITE to writes. The register map supplies one bus operation at a time.
+
+## Optional APB5 fields
+
+See [independent USER widths and peripheral adaptation](user_widths.md) for zero-width channels, packet packing and truncation policies.

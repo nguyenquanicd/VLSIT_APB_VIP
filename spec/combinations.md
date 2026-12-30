@@ -2,11 +2,11 @@
 
 ## Usage
 
-Use the same UW on apb5_link_if and apb_responder_if. Each 32-bit slice adds a pair of packet.side entries, address then write USER on requests, read then response USER on replies. Least significant pairs come first. Keep zero padding in the final pair. Existing 1–32 bit packet layouts are unchanged.
+Match the four USER widths on directly connected interfaces. Each 32-bit slice adds a pair of packet.side entries, address then write USER on requests, read then response USER on replies. Least significant pairs come first. Keep zero padding in the final pair. Existing 1–32 bit packet layouts are unchanged.
 
 ## Integration
 
-AW 1–32, data 8/16/32, positive USER width. APB4 sequences keep their original ABI.
+AW 1–32, data 8/16/32, independent nonnegative USER widths. APB4 sequences keep their original ABI.
 
 Use sim/apb_vip.f from the VIP root with the UVM library available. Instantiate optional interfaces explicitly. Assign one owner per driven signal and provide reset and a testbench timeout.
 
@@ -28,3 +28,7 @@ See the [peer and monitor API](peer_modes.md). Runtime qualification is deferred
 ## APB5 consecutive transfers
 
 See [mixed reads and writes, wake timing and target startup](train.md).
+
+## Optional APB5 fields
+
+See [independent USER widths and peripheral adaptation](user_widths.md) for zero-width channels, packet packing and truncation policies.

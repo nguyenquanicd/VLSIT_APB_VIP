@@ -22,7 +22,7 @@ Tie omitted optional inputs low. Drive user response fields through side[0:1]. T
 
 ## Limits
 
-AW 1–32, data 8/16/32, positive USER width. APB4 sequences keep their original ABI. See [extension API](extensions.md) for details. No qualification results.
+AW 1–32, data 8/16/32, independent nonnegative USER widths. APB4 sequences keep their original ABI. See [extension API](extensions.md) for details. No qualification results.
 
 ## Companion API
 
@@ -86,3 +86,7 @@ See [interface types and example](typed_uvm.md).
 ## APB5 consecutive transfers
 
 See [mixed reads and writes, wake timing and target startup](train.md).
+
+## Optional APB5 fields
+
+See [independent USER widths and peripheral adaptation](user_widths.md) for zero-width channels, packet packing and truncation policies.
