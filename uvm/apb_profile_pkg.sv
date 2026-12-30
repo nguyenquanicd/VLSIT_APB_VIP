@@ -140,6 +140,13 @@ package apb_profile_pkg;
     endfunction
     int unsigned outstanding,drain_time_ns=0,decode_limit=200000;
     bit in_reset=1;
+    function bit changed_request(item_t q);
+      if(bus.monitor_cb.pwrite!==q.write || bus.monitor_cb.paddr!==q.address ||
+         bus.monitor_cb.pauser!==q.request_user || bus.monitor_cb.pstrb!==q.strobes ||
+         {bus.monitor_cb.pnse,bus.monitor_cb.pprot}!==q.protection) return 1;
+      if(q.write && (bus.monitor_cb.pwdata!==q.data || bus.monitor_cb.pwuser!==q.write_user)) return 1;
+      return 0;
+    endfunction
     task run_phase(uvm_phase phase);
       item_t item;
       void'(uvm_config_db #(int unsigned)::get(this,"","drain_time_ns",drain_time_ns));
@@ -151,6 +158,7 @@ package apb_profile_pkg;
         in_reset=bus.monitor_cb.presetn!==1;
         complete=0;
         if(item!=null) begin
+          if(!in_reset && changed_request(item)) item.malformed=1;
           if(in_reset) begin item.status=2; item.aborted_by_reset=1; complete=1; end
           else if(bus.monitor_cb.psel!==1 || bus.monitor_cb.penable!==1) begin
             item.status=3; item.malformed=1; complete=1;
@@ -164,6 +172,9 @@ package apb_profile_pkg;
             end
           end
           if(complete) begin
+            if(!in_reset && $isunknown(bus.monitor_cb.pslverr) && bus.monitor_cb.pready===1)
+              item.malformed=1;
+            if(item.malformed && item.status inside {0,1}) item.status=3;
             item.finished=$time; outstanding=0; observed.write(item); outstanding_ap.write(0);
             item=null; phase.drop_objection(this);
           end
@@ -175,6 +186,8 @@ package apb_profile_pkg;
           item.write=bus.monitor_cb.pwrite; item.strobes=bus.monitor_cb.pstrb;
           item.protection={bus.monitor_cb.pnse,bus.monitor_cb.pprot};
           item.request_user=bus.monitor_cb.pauser; item.write_user=bus.monitor_cb.pwuser;
+          item.malformed=$isunknown({bus.monitor_cb.pwrite,item.address,item.protection,item.strobes}) ||
+                         (!item.write && item.strobes!='0);
           item.wakeup=bus.monitor_cb.pwakeup; outstanding=1; outstanding_ap.write(1);
         end
       end

@@ -24,3 +24,8 @@ See [target behavior](peer_modes.md), [combined transfers](combinations.md), [ad
 ## Status
 
 Design reference — Arm IHI 0024E, chapter 5. Runtime qualification is NOT_RUN. Stimulus policies cannot serve as independent RTL DUTs.
+
+
+## APB5 access stability
+
+The monitor compares address, direction, protection, request USER and strobes to setup throughout access and waits. Write data and write USER are compared only on writes. Unknown control, nonzero read strobes and unknown completion error are reported as malformed. Status 3 marks malformed completion. Reset and timeout retain their own status.

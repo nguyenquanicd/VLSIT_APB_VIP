@@ -54,3 +54,10 @@ See [sequence classes and monitor coverage](spec/stimulus.md). Runtime qualifica
 ## Sequenced operations
 
 See [multi-step UVM operations](spec/services.md) for command fields and an example.
+
+
+## APB5 access stability
+
+The monitor compares address, direction, protection, request USER and strobes to setup throughout access and waits. Write data and write USER are compared only on writes. Unknown control, nonzero read strobes and unknown completion error are reported as malformed. Status 3 marks malformed completion. Reset and timeout retain their own status.
+
+Runtime qualification remains deferred.
