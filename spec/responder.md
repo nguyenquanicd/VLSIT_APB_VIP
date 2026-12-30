@@ -22,7 +22,7 @@ Tie omitted optional inputs low. Drive user response fields through side[0:1]. T
 
 ## Limits
 
-AW and UW are 1–32, DW is 8/16/32. Keep the original APB4 agent for existing A32/D32 sequences. See [extension API](extensions.md) for details. No qualification results.
+APB data is 8/16/32 bits. Use apb5_link_if for USER widths above 32. The legacy responder and APB4 agent retain their original packet formats. See [extension API](extensions.md) for details. No qualification results.
 
 ## Companion API
 
@@ -39,3 +39,8 @@ Use standalone interface tasks only with the corresponding driver quiescent, res
 ## Parameterized APB5 UVM host
 
 See the [profile API and configuration](profiles.md). Runtime qualification is deferred.
+
+
+## APB5 queued target and extended USER parity
+
+See the [advanced mode API and configuration](modes.md). Runtime qualification is deferred.

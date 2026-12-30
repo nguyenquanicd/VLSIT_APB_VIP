@@ -9,17 +9,26 @@ interface apb5_link_if #(parameter int AW=32,DW=32,UW=8)(input logic pclk,preset
   logic [UW-1:0] pauser,pwuser,pruser,pbuser;
   logic psel,penable,pwrite,pready,pslverr,pwakeup,pnse;
   logic [2:0] pprot;
-  function automatic logic [3:0] parity(input logic [31:0] v);
-    for(int i=0;i<4;i++) parity[i]=~^v[8*i+:8];
+  function automatic logic [(UW+7)/8-1:0] parity(input logic [UW-1:0] v);
+    logic [8*((UW+7)/8)-1:0] padded;
+    padded=v;
+    for(int i=0;i<(UW+7)/8;i++) parity[i]=~^padded[8*i+:8];
   endfunction
-  wire [(AW+7)/8-1:0] paddrchk=parity(paddr);
+  logic [8*((AW+7)/8)-1:0] addr_pad;
+  assign addr_pad=paddr;
+  wire [(AW+7)/8-1:0] paddrchk;
+  for(genvar k=0;k<(AW+7)/8;k++) assign paddrchk[k]=~^addr_pad[8*k+:8];
   wire pctrlchk=~^{pprot,pwrite,pnse};
   wire pselchk=!psel, penablechk=!penable, pwakeupchk=!pwakeup;
-  wire [DW/8-1:0] pwdatachk=parity(pwdata),prdatachk=parity(prdata);
+  wire [DW/8-1:0] pwdatachk,prdatachk;
+  for(genvar k=0;k<DW/8;k++) begin
+    assign pwdatachk[k]=~^pwdata[8*k+:8];
+    assign prdatachk[k]=~^prdata[8*k+:8];
+  end
   wire pstrbchk=~^pstrb, preadychk=!pready, pslverrchk=!pslverr;
   wire [(UW+7)/8-1:0] pauserchk=parity(pauser),pwuserchk=parity(pwuser);
   wire [(UW+7)/8-1:0] pruserchk=parity(pruser),pbuserchk=parity(pbuser);
-  initial if(AW<1 || AW>32 || !(DW inside {8,16,32}) || UW<1 || UW>32)
+  initial if(AW<1 || AW>32 || !(DW inside {8,16,32}) || UW<1)
     $fatal(1,"APB width");
   task automatic idle();
     psel=0; penable=0; pwakeup=0; pstrb=0; pwrite=0; paddr=0;
@@ -57,6 +66,51 @@ interface apb5_link_if #(parameter int AW=32,DW=32,UW=8)(input logic pclk,preset
       if(status) return;
       if(!wr) for(int j=0;j<n;j++) bytes[i+j]=v[8*(j+lane)+:8];
       i+=n;
+    end
+  endtask
+typedef struct packed {
+    logic [AW-1:0] addr;
+    logic [DW-1:0] data;
+    logic [DW/8-1:0] mask;
+    logic [UW-1:0] auser,wuser;
+    logic [3:0] protection;
+    logic wr;
+  } request_t;
+  typedef struct packed {
+    logic [DW-1:0] data;
+    logic [UW-1:0] ruser,buser;
+    logic error;
+    int unsigned waits;
+  } response_t;
+  mailbox #(request_t) captured=new();
+  mailbox #(response_t) pending=new();
+  task automatic target();
+    forever begin
+      pready=0; pslverr=0; prdata=0; pruser=0; pbuser=0;
+      wait(presetn===1);
+      fork begin
+        fork
+          forever begin
+            response_t r;
+            request_t q;
+            do @(posedge pclk); while(psel!==1 || penable!==0);
+            q={paddr,pwdata,pstrb,pauser,pwuser,pnse,pprot,pwrite};
+            captured.put(q); pending.get(r);
+            @(negedge pclk);
+            repeat(r.waits) @(negedge pclk);
+            {prdata,pruser,pbuser,pslverr}={r.data,r.ruser,r.buser,r.error}; pready=1;
+            do @(posedge pclk); while(psel!==1 || penable!==1);
+            @(negedge pclk); pready=0; pslverr=0;
+          end
+          wait(presetn!==1);
+        join_any
+        disable fork;
+      end join
+      begin
+        request_t q; response_t r;
+        while(captured.try_get(q)) begin end
+        while(pending.try_get(r)) begin end
+      end
     end
   endtask
 endinterface

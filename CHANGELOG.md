@@ -24,3 +24,8 @@ APB5 variable-width host, parity generation and byte packing. See [integration n
 ## Parameterized APB5 UVM host
 
 See the [profile API and configuration](spec/profiles.md). Runtime qualification is deferred.
+
+
+## APB5 queued target and extended USER parity
+
+See the [advanced mode API and configuration](spec/modes.md). Runtime qualification is deferred.

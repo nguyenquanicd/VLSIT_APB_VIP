@@ -133,7 +133,7 @@ Parameterized APB target with APB5 wakeup, user fields, byte lanes and programma
 
 Use a separate responder instance in place of the existing device driver. AW selects 1–32 address bits, DW selects 8, 16 or 32 data bits. UW controls user width.
 
-**Current limits** — AW and UW are 1–32, DW is 8/16/32. Keep the original APB4 agent for existing A32/D32 sequences.
+**Current limits** — APB data is 8/16/32 bits. Use apb5_link_if for USER widths above 32. The legacy responder and APB4 agent retain their original packet formats.
 
 
 ## Extended profile
@@ -144,3 +144,8 @@ Use a separate responder instance in place of the existing device driver. AW sel
 ## Parameterized APB5 UVM host
 
 See the [profile API and configuration](spec/profiles.md). Runtime qualification is deferred.
+
+
+## APB5 queued target and extended USER parity
+
+See the [advanced mode API and configuration](spec/modes.md). Runtime qualification is deferred.
