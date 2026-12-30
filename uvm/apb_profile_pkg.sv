@@ -97,6 +97,7 @@ package apb_profile_pkg;
       forever begin
         seq_item_port.get_next_item(req);
         req.started=$time;
+        req.wait_cycles=0; req.wakeup=1;
         req.aborted_by_reset=0;
         done=0;
         fork
@@ -105,7 +106,11 @@ package apb_profile_pkg;
               req.request_user,req.write_user,req.read_data,req.read_user,req.response_user,req.status);
             done=1;
           end
-          repeat(watchdog) @(posedge bus.pclk);
+          repeat(watchdog) begin
+            @(bus.monitor_cb);
+            if(bus.monitor_cb.presetn===1 && bus.monitor_cb.psel===1 &&
+               bus.monitor_cb.penable===1 && bus.monitor_cb.pready!==1) req.wait_cycles++;
+          end
         join_any
         disable fork;
         if(!done) begin req.status=4; bus.idle(); end
@@ -327,5 +332,51 @@ endclass
     function new(string name="privileged_seq");
       super.new(name);
     endfunction
+  endclass
+
+  // A byte range is one sequencer reservation. Each APB access has independent
+  // response sidebands and is also visible through the passive monitor.
+  class byte_span_seq #(int AW=32,DW=32,UW=8) extends uvm_sequence #(transfer_item #(AW,DW,UW));
+    typedef byte_span_seq #(AW,DW,UW) self_t;
+    typedef transfer_item #(AW,DW,UW) item_t;
+    `uvm_object_param_utils(self_t)
+    bit write_en;
+    longint unsigned start_addr;
+    logic [7:0] bytes[$];
+    logic [3:0] protection='0;
+    logic [UW-1:0] request_user='0,write_user='0;
+    item_t accesses[$];
+    int unsigned completed,status;
+    function new(string name="byte_span_seq");
+      super.new(name);
+    endfunction
+    virtual task body();
+      longint unsigned cursor,limit;
+      int lane,n;
+      item_t q;
+      accesses.delete(); completed=0; status=3;
+      cursor=start_addr; limit=64'h1<<AW;
+      if(!bytes.size() || cursor>=limit || bytes.size()>limit-cursor) return;
+      lock();
+      while(completed<bytes.size()) begin
+        lane=cursor%(DW/8);
+        n=DW/8-lane;
+        if(n>bytes.size()-completed) n=bytes.size()-completed;
+        q=item_t::type_id::create("byte_access");
+        start_item(q);
+        q.address=cursor-lane; q.write=write_en; q.protection=protection;
+        q.request_user=request_user; q.write_user=write_user;
+        q.data='0; q.strobes='0;
+        if(write_en) for(int i=0;i<n;i++) begin
+          q.data[8*(lane+i)+:8]=bytes[completed+i]; q.strobes[lane+i]=1;
+        end
+        finish_item(q);
+        accesses.push_back(q); status=q.status;
+        if(status) break;
+        if(!write_en) for(int i=0;i<n;i++) bytes[completed+i]=q.read_data[8*(lane+i)+:8];
+        completed+=n; cursor+=n;
+      end
+      unlock();
+    endtask
   endclass
 endpackage

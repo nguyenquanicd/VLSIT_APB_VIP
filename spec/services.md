@@ -1,0 +1,17 @@
+# APB sequenced operations
+
+Use the same parameters as the APB5 agent. The sequence locks the sequencer for the byte interval. It aligns each address and masks partial writes with PSTRB. Reads return the selected lanes in bytes and may touch adjacent bytes. Protection and USER settings apply to each access. Inspect accesses, completed and status. Invalid or empty intervals return 3 before driving pins. A failing access is recorded but excluded from completed. The watchdog applies per access.
+
+## Example inside a UVM task
+
+```systemverilog
+apb_profile_pkg::byte_span_seq #(32,32,8) s = new();
+s.start_addr=3;
+s.bytes='{1,2,3};
+s.write_en=1;
+s.start(agent.sequencer);
+```
+
+[APB5 implementation](../uvm/apb_profile_pkg.sv)
+
+Runtime qualification remains deferred.

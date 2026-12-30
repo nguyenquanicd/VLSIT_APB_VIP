@@ -29,3 +29,8 @@ Observed fields include write, protection, wakeup, status, wait_cycles. These ar
 ## Source files
 
 - [uvm/apb_profile_pkg.sv](../uvm/apb_profile_pkg.sv)
+
+
+## Sequenced operations
+
+See [multi-step UVM operations](services.md) for command fields and an example.
