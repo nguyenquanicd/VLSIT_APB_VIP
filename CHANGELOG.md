@@ -68,3 +68,10 @@ Runtime qualification remains deferred.
 The SETUP observation opens the ticket. Supply response data, user sidebands, delay and error before the initiator watchdog expires. The target holds PREADY low while awaiting the policy.
 
 See [response policy and reset behavior](spec/responder.md).
+
+
+## Parameterized UVM integration
+
+AW, DW and UW match the responder interface. USER fields above 32 bits are packed in successive low-to-high pairs of side words. Address and write USER form request pairs. Read and response USER form reply pairs. The typed APB5 source remains in apb_profile_pkg.
+
+See [interface types and example](spec/typed_uvm.md).

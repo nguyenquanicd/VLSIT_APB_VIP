@@ -4,7 +4,7 @@ Parameterized APB target with APB5 wakeup, user fields, byte lanes and programma
 
 ## Connection
 
-Compile sim/apb_vip.f with UVM. Use apb_responder_if on the peer side and connect external pins by name. clk is the reference clock and rst_n is asynchronous active low. The apb_responder component in apb_vip_pkg is a separate active component. Do not attach another active driver to its outputs. For non-default interface parameters, call serve directly from the testbench instead of using the default-width component.
+Compile sim/apb_vip.f with UVM. Use apb_responder_if on the peer side and connect external pins by name. clk is the reference clock and rst_n is asynchronous active low. The apb_responder component in apb_vip_pkg is a separate active component. Do not attach another active driver to its outputs. For non-default widths see the parameterized UVM integration guide.
 
 ~~~systemverilog
 // In the build phase of an environment that owns a virtual interface named bus
@@ -75,3 +75,10 @@ reply_to returns zero for a foreign, duplicate, stale or unissued handle. It cop
 ### Reset and ownership
 
 Each observation is a packet snapshot with a monotonically increasing ticket and the current reset epoch. The UVM post method copies its argument. Configure flush_on_reset before service to discard pending requests and queued responses at an asserted reset during service. This includes any keyed policies, AXI read replies, UART mirror or USB endpoint queues present in this interface. Configuration tables and mapped storage remain separate. The default retains queued traffic. Direct users can call discard_queued while service is quiescent. Runtime qualification remains deferred.
+
+
+## Parameterized UVM integration
+
+AW, DW and UW match the responder interface. USER fields above 32 bits are packed in successive low-to-high pairs of side words. Address and write USER form request pairs. Read and response USER form reply pairs. The typed APB5 source remains in apb_profile_pkg.
+
+See [interface types and example](typed_uvm.md).

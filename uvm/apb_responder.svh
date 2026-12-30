@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-class apb_responder extends uvm_component;
-  `uvm_component_utils(apb_responder)
-  virtual apb_responder_if vif;
+class apb_typed_responder #(int AW=32,DW=32,UW=8) extends uvm_component;
+  typedef apb_typed_responder #(AW,DW,UW) self_t;
+  typedef virtual apb_responder_if #(AW,DW,UW) vif_t;
+  `uvm_component_param_utils(self_t)
+  vif_t vif;
   uvm_analysis_port #(apb_responder_pkg::packet) observed;
   function new(string name,uvm_component parent);
     super.new(name,parent);
@@ -9,7 +11,7 @@ class apb_responder extends uvm_component;
   endfunction
   function void build_phase(uvm_phase phase);
     super.build_phase(phase);
-    if(!uvm_config_db #(virtual apb_responder_if)::get(this,"","vif",vif))
+    if(!uvm_config_db #(vif_t)::get(this,"","vif",vif))
       `uvm_fatal("VIF","Missing apb_responder_if")
   endfunction
   task post(apb_responder_pkg::packet response);
@@ -31,4 +33,12 @@ class apb_responder extends uvm_component;
       end
     join
   endtask
+endclass
+
+// Keep the original factory name and default virtual interface type.
+class apb_responder extends apb_typed_responder #();
+  `uvm_component_utils(apb_responder)
+  function new(string name,uvm_component parent);
+    super.new(name,parent);
+  endfunction
 endclass
