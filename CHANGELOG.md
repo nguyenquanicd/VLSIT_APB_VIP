@@ -61,3 +61,10 @@ See [multi-step UVM operations](spec/services.md) for command fields and an exam
 The monitor compares address, direction, protection, request USER and strobes to setup throughout access and waits. Write data and write USER are compared only on writes. Unknown control, nonzero read strobes and unknown completion error are reported as malformed. Status 3 marks malformed completion. Reset and timeout retain their own status.
 
 Runtime qualification remains deferred.
+
+
+## Reactive access policy
+
+The SETUP observation opens the ticket. Supply response data, user sidebands, delay and error before the initiator watchdog expires. The target holds PREADY low while awaiting the policy.
+
+See [response policy and reset behavior](spec/responder.md).
