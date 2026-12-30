@@ -1,0 +1,16 @@
+// Run the simulator from the VIP root directory; paths are relative to it.
+// Compile order: VPKG-01. Every simulator option lives outside the VIP source (VPKG-04).
+
++incdir+base
++incdir+hdl
++incdir+uvm
++incdir+uvm/seq
+
+// Define VLSIT_VIP_UVM so the checker reports through UVM.
++define+VLSIT_VIP_UVM
+
+base/vlsit_vip_base_pkg.sv
+hdl/apb_chk_pkg.sv
+hdl/apb_checker.sv
+hdl/apb_if.sv
+uvm/apb_vip_pkg.sv

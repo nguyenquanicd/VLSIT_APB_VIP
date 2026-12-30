@@ -1,0 +1,10 @@
+{
+  "schema": "vlsit_vip_generation/2",
+  "author": "Nguyen Quan",
+  "project": "VLSIT_OPEN_VIP_CORE",
+  "date": "2026-12-30",
+  "version": "0.1.0",
+  "profile": "PROF-01",
+  "rule": "VLSIT VIP Design Rules v2",
+  "base": "2.0.0"
+}

@@ -1,0 +1,2254 @@
+{
+  "schema": "vlsit_vip_config/1",
+  "tag": "apb",
+  "vip_name": "apb_vip",
+  "version": "0.1.0",
+  "spec_rev": "ARM IHI 0024C (ID042910), APB v2.0",
+  "spec_version": "0.3",
+  "profile": "PROF-01",
+  "options": [
+    "OPT-01",
+    "OPT-02",
+    "OPT-03"
+  ],
+  "clock": {
+    "signal": "pclk",
+    "reset": "presetn",
+    "reset_active_low": true
+  },
+  "parameters": [
+    {
+      "name": "PARA_ADDR_WIDTH",
+      "default": 32,
+      "legal": "32",
+      "unit": "bit",
+      "description": "APB_VIP_ADDR_WIDTH",
+      "macro": "APB_VIP_ADDR_WIDTH"
+    },
+    {
+      "name": "PARA_DATA_WIDTH",
+      "default": 32,
+      "legal": "32",
+      "unit": "bit",
+      "description": "APB_VIP_DATA_WIDTH",
+      "macro": "APB_VIP_DATA_WIDTH"
+    }
+  ],
+  "signals": [
+    {
+      "name": "pclk",
+      "width": 1,
+      "driver": "CLK",
+      "reset": "external",
+      "description": "Timing reference"
+    },
+    {
+      "name": "presetn",
+      "width": 1,
+      "driver": "RST",
+      "reset": "0 / 1",
+      "description": "Reset dominates completion"
+    },
+    {
+      "name": "psel",
+      "width": 1,
+      "driver": "M",
+      "reset": "0 / 0",
+      "description": "Local PSELx"
+    },
+    {
+      "name": "penable",
+      "width": 1,
+      "driver": "M",
+      "reset": "0 / 0",
+      "description": "ACCESS phase"
+    },
+    {
+      "name": "paddr",
+      "width": "PARA_ADDR_WIDTH",
+      "driver": "M",
+      "reset": "0 / X",
+      "description": "Preserve all address bits"
+    },
+    {
+      "name": "pwrite",
+      "width": 1,
+      "driver": "M",
+      "reset": "0 / HOLD",
+      "description": "1 write, 0 read"
+    },
+    {
+      "name": "pwdata",
+      "width": "PARA_DATA_WIDTH",
+      "driver": "M",
+      "reset": "0 / HOLD",
+      "description": "Write payload"
+    },
+    {
+      "name": "pstrb",
+      "width": "PARA_DATA_WIDTH/8",
+      "driver": "M",
+      "reset": "0 / 0",
+      "description": "Byte enables by lane"
+    },
+    {
+      "name": "pprot",
+      "width": 3,
+      "driver": "M",
+      "reset": "0 / X",
+      "description": "Protection and hint"
+    },
+    {
+      "name": "pready",
+      "width": 1,
+      "driver": "S",
+      "reset": "0 / 1",
+      "description": "Completes selected ACCESS when high"
+    },
+    {
+      "name": "prdata",
+      "width": "PARA_DATA_WIDTH",
+      "driver": "S",
+      "reset": "0 / X",
+      "description": "Sample successful read at completion"
+    },
+    {
+      "name": "pslverr",
+      "width": 1,
+      "driver": "S",
+      "reset": "0 / 0",
+      "description": "Error indication at completion"
+    }
+  ],
+  "roles": [
+    {
+      "id": "ROLE-01",
+      "role": "Requester",
+      "letter": "M",
+      "mode": "ACTIVE",
+      "drives": [
+        "psel",
+        "penable",
+        "paddr",
+        "pwrite",
+        "pwdata",
+        "pstrb",
+        "pprot"
+      ]
+    },
+    {
+      "id": "ROLE-02",
+      "role": "Completer",
+      "letter": "S",
+      "mode": "ACTIVE",
+      "drives": [
+        "pready",
+        "prdata",
+        "pslverr"
+      ]
+    },
+    {
+      "id": "ROLE-03",
+      "role": "Observer",
+      "letter": "B",
+      "mode": "PASSIVE",
+      "drives": [
+        "none"
+      ]
+    }
+  ],
+  "item_fields": [
+    {
+      "name": "addr",
+      "type": "logic",
+      "width": "PARA_ADDR_WIDTH",
+      "rand": "rand",
+      "description": "Raw address",
+      "roles": [
+        "M",
+        "S",
+        "B"
+      ]
+    },
+    {
+      "name": "write",
+      "type": "logic",
+      "width": 1,
+      "rand": "rand",
+      "description": "Write if high",
+      "roles": [
+        "M",
+        "S",
+        "B"
+      ]
+    },
+    {
+      "name": "wdata",
+      "type": "logic",
+      "width": "PARA_DATA_WIDTH",
+      "rand": "rand",
+      "description": "Request data",
+      "roles": [
+        "M",
+        "S",
+        "B"
+      ]
+    },
+    {
+      "name": "strb",
+      "type": "logic",
+      "width": "PARA_DATA_WIDTH/8",
+      "rand": "rand",
+      "description": "Zero on reads",
+      "roles": [
+        "M",
+        "S",
+        "B"
+      ]
+    },
+    {
+      "name": "prot",
+      "type": "logic",
+      "width": 3,
+      "rand": "rand",
+      "description": "Default zero unless selected",
+      "roles": [
+        "M",
+        "S",
+        "B"
+      ]
+    },
+    {
+      "name": "rdata",
+      "type": "logic",
+      "width": "PARA_DATA_WIDTH",
+      "rand": "rand",
+      "description": "Response data",
+      "roles": [
+        "M",
+        "S",
+        "B"
+      ]
+    },
+    {
+      "name": "slverr",
+      "type": "logic",
+      "width": 1,
+      "rand": "rand",
+      "description": "Response error",
+      "roles": [
+        "M",
+        "S",
+        "B"
+      ]
+    },
+    {
+      "name": "wait_cycles",
+      "type": "int unsigned",
+      "width": 32,
+      "rand": "rand",
+      "description": "Requested response delay",
+      "roles": [
+        "S"
+      ]
+    },
+    {
+      "name": "gap_cycles",
+      "type": "int unsigned",
+      "width": 32,
+      "rand": "rand",
+      "description": "Requester idle cycles",
+      "roles": [
+        "M"
+      ]
+    },
+    {
+      "name": "wait_count",
+      "type": "longint unsigned",
+      "width": 64,
+      "rand": "none",
+      "description": "Observed waits, trap overflow",
+      "roles": [
+        "M",
+        "S",
+        "B"
+      ]
+    },
+    {
+      "name": "start_time",
+      "type": "time",
+      "width": 64,
+      "rand": "none",
+      "description": "SETUP timestamp",
+      "roles": [
+        "M",
+        "S",
+        "B"
+      ]
+    },
+    {
+      "name": "end_time",
+      "type": "time",
+      "width": 64,
+      "rand": "none",
+      "description": "Completion or abort timestamp",
+      "roles": [
+        "M",
+        "S",
+        "B"
+      ]
+    },
+    {
+      "name": "status",
+      "type": "enum:apb_status_e",
+      "width": 2,
+      "rand": "none",
+      "description": "OK, ERROR, ABORTED_BY_RESET or TIMEOUT",
+      "roles": [
+        "M",
+        "S",
+        "B"
+      ]
+    },
+    {
+      "name": "malformed",
+      "type": "bit",
+      "width": 1,
+      "rand": "none",
+      "description": "Broken framing",
+      "roles": [
+        "M",
+        "S",
+        "B"
+      ]
+    },
+    {
+      "name": "reason",
+      "type": "string",
+      "width": "-",
+      "rand": "none",
+      "description": "Observation detail",
+      "roles": [
+        "M",
+        "S",
+        "B"
+      ]
+    },
+    {
+      "name": "inj",
+      "type": "enum:apb_inj_e",
+      "width": 8,
+      "rand": "none",
+      "description": "Requested fault or NONE",
+      "roles": [
+        "M",
+        "S"
+      ]
+    },
+    {
+      "name": "exp_chk_id",
+      "type": "string",
+      "width": "-",
+      "rand": "none",
+      "description": "Expected ID for negative scenario",
+      "roles": [
+        "M",
+        "S"
+      ]
+    }
+  ],
+  "knobs": [
+    {
+      "name": "gap_max",
+      "type": "int unsigned",
+      "default": "3",
+      "description": "Uniform idle gap 0 through gap_max. A directed gap may exceed the random limit.",
+      "related": "CAP-001"
+    },
+    {
+      "name": "wait_max",
+      "type": "int unsigned",
+      "default": "3",
+      "description": "Uniform wait selection from zero through this bound. Directed values may exceed it.",
+      "related": "CAP-003"
+    },
+    {
+      "name": "error_pct",
+      "type": "int unsigned",
+      "default": "0",
+      "description": "Legal response error probability from 0 to 100. Explicit response overrides distribution.",
+      "related": "CAP-005"
+    },
+    {
+      "name": "default_prot",
+      "type": "logic [2:0]",
+      "default": "0",
+      "description": "Unspecified metadata. An explicit item takes precedence.",
+      "related": "CAP-007"
+    },
+    {
+      "name": "max_wait_cycles",
+      "type": "int unsigned",
+      "default": "16",
+      "description": "Performance threshold. Zero disables the recommendation and is logged.",
+      "related": "CAP-003"
+    },
+    {
+      "name": "req_depth",
+      "type": "int unsigned",
+      "default": "1",
+      "description": "Only one outstanding request supported.",
+      "related": "CAP-010"
+    },
+    {
+      "name": "reset_flush",
+      "type": "bit",
+      "default": "1",
+      "description": "Required for this profile. Reject disabling it.",
+      "related": "CAP-009"
+    }
+  ],
+  "monitors": [
+    {
+      "id": "MON-001",
+      "event": "Selected ACCESS completes",
+      "transaction": "apb_item",
+      "port": "ap"
+    },
+    {
+      "id": "MON-002",
+      "event": "Reset interrupts an open transfer",
+      "transaction": "apb_item",
+      "port": "ap"
+    },
+    {
+      "id": "MON-003",
+      "event": "Lost framing or unknown control",
+      "transaction": "apb_item",
+      "port": "ap"
+    },
+    {
+      "id": "MON-004",
+      "event": "SETUP captured",
+      "transaction": "apb_item",
+      "port": "req_fifo"
+    },
+    {
+      "id": "MON-005",
+      "event": "Idle, SETUP, wait, completion or reset",
+      "transaction": "apb_sample",
+      "port": "sample_ap"
+    }
+  ],
+  "caps": [
+    {
+      "id": "CAP-001",
+      "role": "M",
+      "capability": "Read across the address range",
+      "knobs": [
+        "gap_max"
+      ],
+      "sequence": "apb_read_seq",
+      "requirements": [
+        "VREQ-APB-0025",
+        "VREQ-APB-0010",
+        "VREQ-APB-0011"
+      ]
+    },
+    {
+      "id": "CAP-002",
+      "role": "M",
+      "capability": "Write with selected lanes",
+      "knobs": [
+        "gap_max"
+      ],
+      "sequence": "apb_write_seq",
+      "requirements": [
+        "VREQ-APB-0026",
+        "VREQ-APB-0009",
+        "VREQ-APB-0015",
+        "VREQ-APB-0016"
+      ]
+    },
+    {
+      "id": "CAP-003",
+      "role": "S",
+      "capability": "Ready immediately, after waits or fixed high",
+      "knobs": [
+        "wait_max"
+      ],
+      "sequence": "apb_wait_seq",
+      "requirements": [
+        "VREQ-APB-0027",
+        "VREQ-APB-0033",
+        "VREQ-APB-0020",
+        "VREQ-APB-0024"
+      ]
+    },
+    {
+      "id": "CAP-004",
+      "role": "M",
+      "capability": "Back-to-back pairs in both directions",
+      "knobs": [
+        "zero_delays"
+      ],
+      "sequence": "apb_pair_seq",
+      "requirements": [
+        "VREQ-APB-0028",
+        "VREQ-APB-0021"
+      ]
+    },
+    {
+      "id": "CAP-005",
+      "role": "S",
+      "capability": "Return a legal read or write error",
+      "knobs": [
+        "error_pct"
+      ],
+      "sequence": "apb_response_error_seq",
+      "requirements": [
+        "VREQ-APB-0029",
+        "VREQ-APB-0017"
+      ]
+    },
+    {
+      "id": "CAP-006",
+      "role": "S",
+      "capability": "Return success only with the error pin low",
+      "knobs": [
+        "error_pct"
+      ],
+      "sequence": "apb_no_error_seq",
+      "requirements": [
+        "VREQ-APB-0030"
+      ]
+    },
+    {
+      "id": "CAP-007",
+      "role": "M",
+      "capability": "Apply protection encodings and check default hint",
+      "knobs": [
+        "default_prot"
+      ],
+      "sequence": "apb_prot_seq",
+      "requirements": [
+        "VREQ-APB-0031",
+        "VREQ-APB-0032",
+        "VREQ-APB-0014"
+      ]
+    },
+    {
+      "id": "CAP-008",
+      "role": "B",
+      "capability": "Observe independently supplied transfers with no output drive",
+      "knobs": [
+        "is_active"
+      ],
+      "sequence": "apb_passive_seq",
+      "requirements": [
+        "VREQ-APB-0034",
+        "VREQ-APB-0022"
+      ]
+    },
+    {
+      "id": "CAP-009",
+      "role": "B",
+      "capability": "Request reset at every phase from the top",
+      "knobs": [],
+      "sequence": "apb_reset_seq",
+      "requirements": [
+        "VREQ-APB-0035"
+      ]
+    },
+    {
+      "id": "CAP-010",
+      "role": "S",
+      "capability": "Supply selected read data at completion",
+      "knobs": [
+        "wait_max"
+      ],
+      "sequence": "apb_return_data_seq",
+      "requirements": [
+        "VREQ-APB-0037",
+        "VREQ-APB-0010"
+      ]
+    },
+    {
+      "id": "CAP-011",
+      "role": "M",
+      "capability": "Insert idle gaps and exercise idle retention",
+      "knobs": [
+        "gap_max"
+      ],
+      "sequence": "apb_idle_seq",
+      "requirements": [
+        "VREQ-APB-0038",
+        "VREQ-APB-0023"
+      ]
+    },
+    {
+      "id": "CAP-012",
+      "role": "M",
+      "capability": "Select one requester injection by expected ID",
+      "knobs": [],
+      "sequence": "apb_error_seq",
+      "requirements": [
+        "VREQ-APB-0001",
+        "VREQ-APB-0002",
+        "VREQ-APB-0003",
+        "VREQ-APB-0004",
+        "VREQ-APB-0005",
+        "VREQ-APB-0006",
+        "VREQ-APB-0009",
+        "VREQ-APB-0011",
+        "VREQ-APB-0012",
+        "VREQ-APB-0013",
+        "VREQ-APB-0014",
+        "VREQ-APB-0015",
+        "VREQ-APB-0016",
+        "VREQ-APB-0018",
+        "VREQ-APB-0019",
+        "VREQ-APB-0020",
+        "VREQ-APB-0021",
+        "VREQ-APB-0023"
+      ]
+    },
+    {
+      "id": "CAP-013",
+      "role": "S",
+      "capability": "Select one response injection by expected ID",
+      "knobs": [],
+      "sequence": "apb_device_error_seq",
+      "requirements": [
+        "VREQ-APB-0007",
+        "VREQ-APB-0008",
+        "VREQ-APB-0010",
+        "VREQ-APB-0017",
+        "VREQ-APB-0024"
+      ]
+    },
+    {
+      "id": "CAP-014",
+      "role": "B",
+      "capability": "Check isolated end-of-test accounting",
+      "knobs": [
+        "eot_chk_en"
+      ],
+      "sequence": "apb_pending_seq",
+      "requirements": [
+        "VREQ-APB-0022"
+      ]
+    }
+  ],
+  "injections": [
+    {
+      "id": "INJ-001",
+      "role": "M",
+      "violation": "Drive one X or Z bit in psel for idle between transfers.",
+      "mechanism": "inj = PSEL_X",
+      "requirement": "VREQ-APB-0001",
+      "expected_check": "APB_ERRM_PSEL_X"
+    },
+    {
+      "id": "INJ-002",
+      "role": "M",
+      "violation": "Drive one X or Z bit in penable for idle with select low.",
+      "mechanism": "inj = PENABLE_X",
+      "requirement": "VREQ-APB-0002",
+      "expected_check": "APB_ERRM_PENABLE_X"
+    },
+    {
+      "id": "INJ-003",
+      "role": "M",
+      "violation": "Drive one X or Z bit in pwrite for SETUP with all strobes low.",
+      "mechanism": "inj = PWRITE_X",
+      "requirement": "VREQ-APB-0003",
+      "expected_check": "APB_ERRM_PWRITE_X"
+    },
+    {
+      "id": "INJ-004",
+      "role": "M",
+      "violation": "Drive one X or Z bit in paddr for SETUP with a clean ACCESS.",
+      "mechanism": "inj = PADDR_X",
+      "requirement": "VREQ-APB-0004",
+      "expected_check": "APB_ERRM_PADDR_X"
+    },
+    {
+      "id": "INJ-005",
+      "role": "M",
+      "violation": "Drive one X or Z bit in pprot for SETUP before a read.",
+      "mechanism": "inj = PPROT_X",
+      "requirement": "VREQ-APB-0005",
+      "expected_check": "APB_ERRM_PPROT_X"
+    },
+    {
+      "id": "INJ-006",
+      "role": "M",
+      "violation": "Drive one X or Z bit in pstrb for a write SETUP.",
+      "mechanism": "inj = PSTRB_X",
+      "requirement": "VREQ-APB-0006",
+      "expected_check": "APB_ERRM_PSTRB_X"
+    },
+    {
+      "id": "INJ-007",
+      "role": "S",
+      "violation": "Drive X or Z on ready for a selected ACCESS. Use low error and stable request fields. Request reset from the reset owner before the next sample.",
+      "mechanism": "inj = PREADY_X",
+      "requirement": "VREQ-APB-0007",
+      "expected_check": "APB_ERRS_PREADY_X"
+    },
+    {
+      "id": "INJ-008",
+      "role": "S",
+      "violation": "Drive X or Z on the error pin for one completing write.",
+      "mechanism": "inj = PSLVERR_X",
+      "requirement": "VREQ-APB-0008",
+      "expected_check": "APB_ERRS_PSLVERR_X"
+    },
+    {
+      "id": "INJ-009",
+      "role": "M",
+      "violation": "Drive X on one enabled lane at completion with a clean SETUP.",
+      "mechanism": "inj = PWDATA_X",
+      "requirement": "VREQ-APB-0009",
+      "expected_check": "APB_ERRM_PWDATA_X"
+    },
+    {
+      "id": "INJ-010",
+      "role": "S",
+      "violation": "Drive X on one read bit at a successful completion.",
+      "mechanism": "inj = PRDATA_VALID",
+      "requirement": "VREQ-APB-0010",
+      "expected_check": "APB_ERRS_PRDATA_VALID"
+    },
+    {
+      "id": "INJ-011",
+      "role": "M",
+      "violation": "Pulse lane zero only during read SETUP. Clear before ACCESS.",
+      "mechanism": "inj = PSTRB_READ_ZERO",
+      "requirement": "VREQ-APB-0011",
+      "expected_check": "APB_ERRM_PSTRB_READ_ZERO"
+    },
+    {
+      "id": "INJ-012",
+      "role": "M",
+      "violation": "Toggle one known paddr bit on entry to ACCESS or after one wait in separate runs.",
+      "mechanism": "inj = PADDR_STABLE",
+      "requirement": "VREQ-APB-0012",
+      "expected_check": "APB_ERRM_PADDR_STABLE"
+    },
+    {
+      "id": "INJ-013",
+      "role": "M",
+      "violation": "Change direction from read to write at the first ACCESS in one run and after one wait in another. Keep zero strobes and known data.",
+      "mechanism": "inj = PWRITE_STABLE",
+      "requirement": "VREQ-APB-0013",
+      "expected_check": "APB_ERRM_PWRITE_STABLE"
+    },
+    {
+      "id": "INJ-014",
+      "role": "M",
+      "violation": "Toggle one known pprot bit on entry to ACCESS or after one wait in separate runs.",
+      "mechanism": "inj = PPROT_STABLE",
+      "requirement": "VREQ-APB-0014",
+      "expected_check": "APB_ERRM_PPROT_STABLE"
+    },
+    {
+      "id": "INJ-015",
+      "role": "M",
+      "violation": "Toggle a strobe on entry to write ACCESS or after one wait in separate runs. Keep all data bits known and stable.",
+      "mechanism": "inj = PSTRB_STABLE",
+      "requirement": "VREQ-APB-0015",
+      "expected_check": "APB_ERRM_PSTRB_STABLE"
+    },
+    {
+      "id": "INJ-016",
+      "role": "M",
+      "violation": "Toggle an enabled data bit on entry to ACCESS or after one wait in separate runs. Also exercise an inactive lane independently.",
+      "mechanism": "inj = PWDATA_STABLE",
+      "requirement": "VREQ-APB-0016",
+      "expected_check": "APB_ERRM_PWDATA_STABLE"
+    },
+    {
+      "id": "INJ-017",
+      "role": "S",
+      "violation": "Raise pslverr only in a waiting ACCESS, then complete normally.",
+      "mechanism": "inj = PSLVERR_QUIET",
+      "requirement": "VREQ-APB-0017",
+      "expected_check": "APB_RECS_PSLVERR_QUIET"
+    },
+    {
+      "id": "INJ-018",
+      "role": "M",
+      "violation": "From known idle enter a completing ACCESS directly.",
+      "mechanism": "inj = PENABLE_ENTRY",
+      "requirement": "VREQ-APB-0018",
+      "expected_check": "APB_ERRM_PENABLE_ENTRY"
+    },
+    {
+      "id": "INJ-019",
+      "role": "M",
+      "violation": "Repeat SETUP once with the same fields before ACCESS. Separately try dropping select.",
+      "mechanism": "inj = PENABLE_SETUP",
+      "requirement": "VREQ-APB-0019",
+      "expected_check": "APB_ERRM_PENABLE_SETUP"
+    },
+    {
+      "id": "INJ-020",
+      "role": "M",
+      "violation": "Drop select and enable after one wait. Preserve other fields and provide idle controls.",
+      "mechanism": "inj = PSEL_WAIT",
+      "requirement": "VREQ-APB-0020",
+      "expected_check": "APB_ERRM_PSEL_WAIT"
+    },
+    {
+      "id": "INJ-021",
+      "role": "M",
+      "violation": "Hold selected ACCESS one extra cycle with a ready peer. Keep fields identical.",
+      "mechanism": "inj = PENABLE_EXIT",
+      "requirement": "VREQ-APB-0021",
+      "expected_check": "APB_ERRM_PENABLE_EXIT"
+    },
+    {
+      "id": "INJ-022",
+      "role": "B",
+      "violation": "End a checker unit test with one tracked SETUP and no later clock. Use a bounded harness.",
+      "mechanism": "Self-test event PENDING_EOT in isolation",
+      "requirement": "VREQ-APB-0022",
+      "expected_check": "APB_ERRB_PENDING_AT_EOT"
+    },
+    {
+      "id": "INJ-023",
+      "role": "M",
+      "violation": "In HOLD mode change only a known address bit for one idle sample between transfers.",
+      "mechanism": "inj = PADDR_IDLE_HOLD",
+      "requirement": "VREQ-APB-0023",
+      "expected_check": "APB_RECM_PADDR_IDLE_HOLD"
+    },
+    {
+      "id": "INJ-024",
+      "role": "S",
+      "violation": "Delay readiness one cycle beyond the configured budget and then complete.",
+      "mechanism": "inj = PREADY_LATENCY",
+      "requirement": "VREQ-APB-0024",
+      "expected_check": "APB_RECS_PREADY_LATENCY"
+    }
+  ],
+  "sequences": [
+    {
+      "id": "SEQ-001",
+      "name": "apb_base_seq",
+      "role": "M",
+      "purpose": "Configuration access and common helpers"
+    },
+    {
+      "id": "SEQ-002",
+      "name": "apb_read_seq",
+      "role": "M",
+      "purpose": "Read across the address range"
+    },
+    {
+      "id": "SEQ-003",
+      "name": "apb_write_seq",
+      "role": "M",
+      "purpose": "Write with selected lanes"
+    },
+    {
+      "id": "SEQ-004",
+      "name": "apb_wait_seq",
+      "role": "S",
+      "purpose": "Ready immediately, after waits or fixed high"
+    },
+    {
+      "id": "SEQ-005",
+      "name": "apb_pair_seq",
+      "role": "M",
+      "purpose": "Back-to-back pairs in both directions"
+    },
+    {
+      "id": "SEQ-006",
+      "name": "apb_response_error_seq",
+      "role": "S",
+      "purpose": "Return a legal read or write error"
+    },
+    {
+      "id": "SEQ-007",
+      "name": "apb_no_error_seq",
+      "role": "S",
+      "purpose": "Return success only with the error pin low"
+    },
+    {
+      "id": "SEQ-008",
+      "name": "apb_prot_seq",
+      "role": "M",
+      "purpose": "Apply protection encodings and check default hint"
+    },
+    {
+      "id": "SEQ-009",
+      "name": "apb_passive_seq",
+      "role": "B",
+      "purpose": "Observe independently supplied transfers with no output drive"
+    },
+    {
+      "id": "SEQ-010",
+      "name": "apb_reset_seq",
+      "role": "B",
+      "purpose": "Request reset at every phase from the top"
+    },
+    {
+      "id": "SEQ-011",
+      "name": "apb_return_data_seq",
+      "role": "S",
+      "purpose": "Supply selected read data at completion"
+    },
+    {
+      "id": "SEQ-012",
+      "name": "apb_idle_seq",
+      "role": "M",
+      "purpose": "Insert idle gaps and exercise idle retention"
+    },
+    {
+      "id": "SEQ-013",
+      "name": "apb_error_seq",
+      "role": "M",
+      "purpose": "Select a requested fault by ID and dispatch to the owner"
+    },
+    {
+      "id": "SEQ-014",
+      "name": "apb_device_error_seq",
+      "role": "S",
+      "purpose": "Select one response injection by expected ID"
+    },
+    {
+      "id": "SEQ-015",
+      "name": "apb_pending_seq",
+      "role": "B",
+      "purpose": "Check isolated end-of-test accounting"
+    }
+  ],
+  "checks": [
+    {
+      "id": "APB_ERRM_PSEL_X",
+      "type": "SVA",
+      "role": "M",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0001",
+      "spec_ref": "REF-002 VCHK-13, DEC-003",
+      "text": "The VIP shall check that psel is known outside reset.",
+      "signals": [
+        "psel",
+        "presetn"
+      ],
+      "cov_id": "COV_APB_0001",
+      "index": 0,
+      "expr": {
+        "op": "|->",
+        "ante": "presetn",
+        "cons": "!$isunknown(psel)",
+        "msg": "Unknown psel"
+      }
+    },
+    {
+      "id": "APB_ERRM_PENABLE_X",
+      "type": "SVA",
+      "role": "M",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0002",
+      "spec_ref": "REF-002 VCHK-13, DEC-003",
+      "text": "The VIP shall check that penable is known outside reset.",
+      "signals": [
+        "penable",
+        "presetn"
+      ],
+      "cov_id": "COV_APB_0002",
+      "index": 1,
+      "expr": {
+        "op": "|->",
+        "ante": "presetn",
+        "cons": "!$isunknown(penable)",
+        "msg": "Unknown penable"
+      }
+    },
+    {
+      "id": "APB_ERRM_PWRITE_X",
+      "type": "SVA",
+      "role": "M",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0003",
+      "spec_ref": "REF-002 VCHK-13, DEC-003",
+      "text": "The VIP shall check that pwrite is known when selected.",
+      "signals": [
+        "pwrite",
+        "psel"
+      ],
+      "cov_id": "COV_APB_0003",
+      "index": 2,
+      "expr": {
+        "op": "|->",
+        "ante": "psel",
+        "cons": "!$isunknown(pwrite)",
+        "msg": "Unknown pwrite"
+      }
+    },
+    {
+      "id": "APB_ERRM_PADDR_X",
+      "type": "SVA",
+      "role": "M",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0004",
+      "spec_ref": "REF-001 Table 2-1 and DEC-003",
+      "text": "The VIP shall check that paddr is known when selected.",
+      "signals": [
+        "paddr",
+        "psel"
+      ],
+      "cov_id": "COV_APB_0004",
+      "index": 3,
+      "expr": {
+        "op": "|->",
+        "ante": "psel",
+        "cons": "!$isunknown(paddr)",
+        "msg": "Unknown paddr"
+      }
+    },
+    {
+      "id": "APB_ERRM_PPROT_X",
+      "type": "SVA",
+      "role": "M",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0005",
+      "spec_ref": "REF-002 VCHK-13, DEC-003",
+      "text": "The VIP shall check that pprot is known when selected.",
+      "signals": [
+        "pprot",
+        "psel"
+      ],
+      "cov_id": "COV_APB_0005",
+      "index": 4,
+      "expr": {
+        "op": "|->",
+        "ante": "psel",
+        "cons": "!$isunknown(pprot)",
+        "msg": "Unknown pprot"
+      }
+    },
+    {
+      "id": "APB_ERRM_PSTRB_X",
+      "type": "SVA",
+      "role": "M",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0006",
+      "spec_ref": "REF-002 VCHK-13, DEC-003",
+      "text": "The VIP shall check that pstrb is known during selected writes.",
+      "signals": [
+        "pstrb",
+        "psel",
+        "pwrite"
+      ],
+      "cov_id": "COV_APB_0006",
+      "index": 5,
+      "expr": {
+        "op": "|->",
+        "ante": "psel && pwrite",
+        "cons": "!$isunknown(pstrb)",
+        "msg": "Unknown pstrb"
+      }
+    },
+    {
+      "id": "APB_ERRS_PREADY_X",
+      "type": "SVA",
+      "role": "S",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0007",
+      "spec_ref": "REF-002 VCHK-13, DEC-003",
+      "text": "The VIP shall check that pready is known during selected ACCESS.",
+      "signals": [
+        "pready",
+        "psel",
+        "penable"
+      ],
+      "cov_id": "COV_APB_0007",
+      "index": 6,
+      "expr": {
+        "op": "|->",
+        "ante": "psel && penable",
+        "cons": "!$isunknown(pready)",
+        "msg": "Unknown pready"
+      }
+    },
+    {
+      "id": "APB_ERRS_PSLVERR_X",
+      "type": "SVA",
+      "role": "S",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0008",
+      "spec_ref": "REF-002 VCHK-13, DEC-003",
+      "text": "The VIP shall check that pslverr is known at completion.",
+      "signals": [
+        "pslverr",
+        "psel",
+        "penable",
+        "pready"
+      ],
+      "cov_id": "COV_APB_0008",
+      "index": 7,
+      "expr": {
+        "op": "|->",
+        "ante": "psel && penable && pready",
+        "cons": "!$isunknown(pslverr)",
+        "msg": "Unknown pslverr"
+      }
+    },
+    {
+      "id": "APB_ERRM_PWDATA_X",
+      "type": "SVA",
+      "role": "M",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0009",
+      "spec_ref": "REF-001 \u00a73.2, Figure 3-3 and DEC-003",
+      "text": "Enabled bytes shall contain known data during a selected write.",
+      "signals": [
+        "pwdata",
+        "pstrb",
+        "psel",
+        "pwrite"
+      ],
+      "cov_id": "COV_APB_0009",
+      "index": 8,
+      "expr": {
+        "op": "|->",
+        "ante": "psel && pwrite && !$isunknown(pstrb)",
+        "cons": "(!pstrb[0] || !$isunknown(pwdata[7:0])) && (!pstrb[1] || !$isunknown(pwdata[15:8])) && (!pstrb[2] || !$isunknown(pwdata[23:16])) && (!pstrb[3] || !$isunknown(pwdata[31:24]))",
+        "msg": "Unknown enabled byte"
+      }
+    },
+    {
+      "id": "APB_ERRS_PRDATA_VALID",
+      "type": "SVA",
+      "role": "S",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0010",
+      "spec_ref": "REF-001 \u00a73.3.1 and \u00a73.4.2",
+      "text": "A successful read shall have valid data at the completion sample.",
+      "signals": [
+        "prdata",
+        "psel",
+        "penable",
+        "pready",
+        "pwrite",
+        "pslverr"
+      ],
+      "cov_id": "COV_APB_0010",
+      "index": 9,
+      "expr": {
+        "op": "|->",
+        "ante": "psel && penable && pready && !pwrite && !pslverr",
+        "cons": "!$isunknown(prdata)",
+        "msg": "Missing successful read data"
+      }
+    },
+    {
+      "id": "APB_ERRM_PSTRB_READ_ZERO",
+      "type": "SVA",
+      "role": "M",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0011",
+      "spec_ref": "REF-001 \u00a73.2 and Table 2-1",
+      "text": "A selected read shall use a zero byte mask throughout the transfer.",
+      "signals": [
+        "pstrb",
+        "psel",
+        "pwrite"
+      ],
+      "cov_id": "COV_APB_0011",
+      "index": 10,
+      "expr": {
+        "op": "|->",
+        "ante": "psel && !pwrite",
+        "cons": "pstrb == 0",
+        "msg": "Read strobe asserted or unknown"
+      }
+    },
+    {
+      "id": "APB_ERRM_PADDR_STABLE",
+      "type": "SVA",
+      "role": "M",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0012",
+      "spec_ref": "REF-001 \u00a74.1, \u00a7\u00a73.1.2 and 3.3.2",
+      "text": "The requester shall preserve paddr from SETUP through every ACCESS including completion.",
+      "signals": [
+        "paddr",
+        "psel",
+        "penable",
+        "pready"
+      ],
+      "cov_id": "COV_APB_0012",
+      "index": 11,
+      "expr": {
+        "op": "|=>",
+        "ante": "psel && (!penable || !pready) && !$isunknown(paddr)",
+        "cons": "$isunknown(psel) || $isunknown(penable) || !psel || !penable || $isunknown(paddr) || $stable(paddr)",
+        "msg": "Changed paddr"
+      }
+    },
+    {
+      "id": "APB_ERRM_PWRITE_STABLE",
+      "type": "SVA",
+      "role": "M",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0013",
+      "spec_ref": "REF-001 \u00a74.1, \u00a7\u00a73.1.2 and 3.3.2",
+      "text": "The requester shall preserve pwrite from SETUP through every ACCESS including completion.",
+      "signals": [
+        "pwrite",
+        "psel",
+        "penable",
+        "pready"
+      ],
+      "cov_id": "COV_APB_0013",
+      "index": 12,
+      "expr": {
+        "op": "|=>",
+        "ante": "psel && (!penable || !pready) && !$isunknown(pwrite)",
+        "cons": "$isunknown(psel) || $isunknown(penable) || !psel || !penable || $isunknown(pwrite) || $stable(pwrite)",
+        "msg": "Changed pwrite"
+      }
+    },
+    {
+      "id": "APB_ERRM_PPROT_STABLE",
+      "type": "SVA",
+      "role": "M",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0014",
+      "spec_ref": "REF-001 \u00a7\u00a73.1\u20133.3 and DEC-004",
+      "text": "The requester shall preserve pprot from SETUP through every ACCESS including completion.",
+      "signals": [
+        "pprot",
+        "psel",
+        "penable",
+        "pready"
+      ],
+      "cov_id": "COV_APB_0014",
+      "index": 13,
+      "expr": {
+        "op": "|=>",
+        "ante": "psel && (!penable || !pready) && !$isunknown(pprot)",
+        "cons": "$isunknown(psel) || $isunknown(penable) || !psel || !penable || $isunknown(pprot) || $stable(pprot)",
+        "msg": "Changed pprot"
+      }
+    },
+    {
+      "id": "APB_ERRM_PSTRB_STABLE",
+      "type": "SVA",
+      "role": "M",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0015",
+      "spec_ref": "REF-001 \u00a7\u00a73.1\u20133.2 and DEC-004",
+      "text": "The requester shall preserve pstrb from write SETUP through every ACCESS including completion.",
+      "signals": [
+        "pstrb",
+        "psel",
+        "penable",
+        "pready",
+        "pwrite"
+      ],
+      "cov_id": "COV_APB_0015",
+      "index": 14,
+      "expr": {
+        "op": "|=>",
+        "ante": "psel && (!penable || !pready) && pwrite && !$isunknown(pstrb)",
+        "cons": "$isunknown(psel) || $isunknown(penable) || !psel || !penable || $isunknown(pwrite) || !pwrite || $isunknown(pstrb) || $stable(pstrb)",
+        "msg": "Changed pstrb"
+      }
+    },
+    {
+      "id": "APB_ERRM_PWDATA_STABLE",
+      "type": "SVA",
+      "role": "M",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0016",
+      "spec_ref": "REF-001 \u00a74.1 and \u00a73.1.2",
+      "text": "The requester shall preserve pwdata from write SETUP through every ACCESS including completion.",
+      "signals": [
+        "pwdata",
+        "psel",
+        "penable",
+        "pready",
+        "pwrite",
+        "pstrb"
+      ],
+      "cov_id": "COV_APB_0016",
+      "index": 15,
+      "expr": {
+        "op": "|=>",
+        "ante": "psel && (!penable || !pready) && pwrite && !$isunknown(pstrb) && (!pstrb[0] || !$isunknown(pwdata[7:0])) && (!pstrb[1] || !$isunknown(pwdata[15:8])) && (!pstrb[2] || !$isunknown(pwdata[23:16])) && (!pstrb[3] || !$isunknown(pwdata[31:24]))",
+        "cons": "$isunknown(psel) || $isunknown(penable) || !psel || !penable || $isunknown(pwrite) || !pwrite || $isunknown(pstrb) || !((!pstrb[0] || !$isunknown(pwdata[7:0])) && (!pstrb[1] || !$isunknown(pwdata[15:8])) && (!pstrb[2] || !$isunknown(pwdata[23:16])) && (!pstrb[3] || !$isunknown(pwdata[31:24]))) || $stable(pwdata)",
+        "msg": "Changed pwdata"
+      }
+    },
+    {
+      "id": "APB_RECS_PSLVERR_QUIET",
+      "type": "SVA",
+      "role": "S",
+      "strength": "SHOULD",
+      "is_rec": true,
+      "req_id": "VREQ-APB-0017",
+      "spec_ref": "REF-001 \u00a73.4",
+      "text": "The completer should keep its error output low outside a completion.",
+      "signals": [
+        "pslverr",
+        "psel",
+        "penable",
+        "pready"
+      ],
+      "cov_id": "COV_APB_0017",
+      "index": 16,
+      "expr": {
+        "op": "|->",
+        "ante": "!psel || !penable || !pready",
+        "cons": "pslverr == 0",
+        "msg": "Error pin active outside completion"
+      }
+    },
+    {
+      "id": "APB_ERRM_PENABLE_ENTRY",
+      "type": "SVA",
+      "role": "M",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0018",
+      "spec_ref": "REF-001 \u00a74.1, Figure 4-1",
+      "text": "A newly selected port shall begin with SETUP.",
+      "signals": [
+        "penable",
+        "psel",
+        "presetn"
+      ],
+      "cov_id": "COV_APB_0018",
+      "index": 17,
+      "expr": {
+        "op": "|->",
+        "ante": "psel && penable",
+        "cons": "$past(presetn) && ($isunknown($past(psel)) || $past(psel))",
+        "msg": "ACCESS without SETUP"
+      }
+    },
+    {
+      "id": "APB_ERRM_PENABLE_SETUP",
+      "type": "SVA",
+      "role": "M",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0019",
+      "spec_ref": "REF-001 \u00a74.1",
+      "text": "SETUP shall lead to selected ACCESS on the next edge.",
+      "signals": [
+        "penable",
+        "psel"
+      ],
+      "cov_id": "COV_APB_0019",
+      "index": 18,
+      "expr": {
+        "op": "|=>",
+        "ante": "psel && !penable",
+        "cons": "$isunknown(psel) || (psel && ($isunknown(penable) || penable))",
+        "msg": "Missing ACCESS after SETUP"
+      }
+    },
+    {
+      "id": "APB_ERRM_PSEL_WAIT",
+      "type": "SVA",
+      "role": "M",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0020",
+      "spec_ref": "REF-001 \u00a7\u00a73.1.2, 3.3.2 and 4.1",
+      "text": "The requester shall continue selected ACCESS after each sampled wait.",
+      "signals": [
+        "psel",
+        "penable",
+        "pready"
+      ],
+      "cov_id": "COV_APB_0020",
+      "index": 19,
+      "expr": {
+        "op": "|=>",
+        "ante": "psel && penable && !pready",
+        "cons": "$isunknown(psel) || (psel && ($isunknown(penable) || penable))",
+        "msg": "Wait terminated early"
+      }
+    },
+    {
+      "id": "APB_ERRM_PENABLE_EXIT",
+      "type": "SVA",
+      "role": "M",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0021",
+      "spec_ref": "REF-001 \u00a74.1 and \u00a73.1.1",
+      "text": "Completion shall be followed by an edge with enable low.",
+      "signals": [
+        "penable",
+        "psel",
+        "pready"
+      ],
+      "cov_id": "COV_APB_0021",
+      "index": 20,
+      "expr": {
+        "op": "|=>",
+        "ante": "psel && penable && pready",
+        "cons": "$isunknown(penable) || !penable",
+        "msg": "ACCESS did not end"
+      }
+    },
+    {
+      "id": "APB_ERRB_PENDING_AT_EOT",
+      "type": "CLASS",
+      "role": "B",
+      "strength": "MUST",
+      "is_rec": false,
+      "req_id": "VREQ-APB-0022",
+      "spec_ref": "REF-002 VCHK-22 and VLIF-04",
+      "text": "The transfer tracker shall have no unfinished local request at normal end of test.",
+      "signals": [
+        "psel",
+        "penable",
+        "pready",
+        "presetn"
+      ],
+      "cov_id": "COV_APB_0022",
+      "index": 21,
+      "expr": null
+    },
+    {
+      "id": "APB_RECM_PADDR_IDLE_HOLD",
+      "type": "CLASS",
+      "role": "M",
+      "strength": "SHOULD",
+      "is_rec": true,
+      "req_id": "VREQ-APB-0023",
+      "spec_ref": "REF-001 \u00a73.1.2 note and DEC-005",
+      "text": "After completion, the requester should retain the address and direction while idle.",
+      "signals": [
+        "paddr",
+        "pwrite",
+        "psel",
+        "penable",
+        "pready"
+      ],
+      "cov_id": "COV_APB_0023",
+      "index": 22,
+      "expr": null
+    },
+    {
+      "id": "APB_RECS_PREADY_LATENCY",
+      "type": "CLASS",
+      "role": "S",
+      "strength": "SHOULD",
+      "is_rec": true,
+      "req_id": "VREQ-APB-0024",
+      "spec_ref": "REF-002 VCHK-14 and DEC-006",
+      "text": "A selected transfer should finish within the configured performance budget.",
+      "signals": [
+        "pready",
+        "penable",
+        "psel"
+      ],
+      "cov_id": "COV_APB_0024",
+      "index": 23,
+      "expr": null
+    }
+  ],
+  "coverage": [
+    {
+      "id": "COV_APB_0001",
+      "req_id": "VREQ-APB-0001",
+      "kind": "SIG",
+      "check": "APB_ERRM_PSEL_X",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0002",
+      "req_id": "VREQ-APB-0002",
+      "kind": "SIG",
+      "check": "APB_ERRM_PENABLE_X",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0003",
+      "req_id": "VREQ-APB-0003",
+      "kind": "SIG",
+      "check": "APB_ERRM_PWRITE_X",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0004",
+      "req_id": "VREQ-APB-0004",
+      "kind": "SIG",
+      "check": "APB_ERRM_PADDR_X",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0005",
+      "req_id": "VREQ-APB-0005",
+      "kind": "SIG",
+      "check": "APB_ERRM_PPROT_X",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0006",
+      "req_id": "VREQ-APB-0006",
+      "kind": "SIG",
+      "check": "APB_ERRM_PSTRB_X",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0007",
+      "req_id": "VREQ-APB-0007",
+      "kind": "SIG",
+      "check": "APB_ERRS_PREADY_X",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0008",
+      "req_id": "VREQ-APB-0008",
+      "kind": "SIG",
+      "check": "APB_ERRS_PSLVERR_X",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0009",
+      "req_id": "VREQ-APB-0009",
+      "kind": "SIG",
+      "check": "APB_ERRM_PWDATA_X",
+      "bound": "BND-003"
+    },
+    {
+      "id": "COV_APB_0010",
+      "req_id": "VREQ-APB-0010",
+      "kind": "SIG",
+      "check": "APB_ERRS_PRDATA_VALID",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0011",
+      "req_id": "VREQ-APB-0011",
+      "kind": "SIG",
+      "check": "APB_ERRM_PSTRB_READ_ZERO",
+      "bound": "BND-002"
+    },
+    {
+      "id": "COV_APB_0012",
+      "req_id": "VREQ-APB-0012",
+      "kind": "SIG",
+      "check": "APB_ERRM_PADDR_STABLE",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0013",
+      "req_id": "VREQ-APB-0013",
+      "kind": "SIG",
+      "check": "APB_ERRM_PWRITE_STABLE",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0014",
+      "req_id": "VREQ-APB-0014",
+      "kind": "SIG",
+      "check": "APB_ERRM_PPROT_STABLE",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0015",
+      "req_id": "VREQ-APB-0015",
+      "kind": "SIG",
+      "check": "APB_ERRM_PSTRB_STABLE",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0016",
+      "req_id": "VREQ-APB-0016",
+      "kind": "SIG",
+      "check": "APB_ERRM_PWDATA_STABLE",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0017",
+      "req_id": "VREQ-APB-0017",
+      "kind": "SIG",
+      "check": "APB_RECS_PSLVERR_QUIET",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0018",
+      "req_id": "VREQ-APB-0018",
+      "kind": "SEQ",
+      "check": "APB_ERRM_PENABLE_ENTRY",
+      "bound": "BND-001"
+    },
+    {
+      "id": "COV_APB_0019",
+      "req_id": "VREQ-APB-0019",
+      "kind": "SEQ",
+      "check": "APB_ERRM_PENABLE_SETUP",
+      "bound": "BND-001"
+    },
+    {
+      "id": "COV_APB_0020",
+      "req_id": "VREQ-APB-0020",
+      "kind": "SEQ",
+      "check": "APB_ERRM_PSEL_WAIT",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0021",
+      "req_id": "VREQ-APB-0021",
+      "kind": "SEQ",
+      "check": "APB_ERRM_PENABLE_EXIT",
+      "bound": "BND-001"
+    },
+    {
+      "id": "COV_APB_0022",
+      "req_id": "VREQ-APB-0022",
+      "kind": "TXN",
+      "check": "APB_ERRB_PENDING_AT_EOT",
+      "bound": "BND-004"
+    },
+    {
+      "id": "COV_APB_0023",
+      "req_id": "VREQ-APB-0023",
+      "kind": "TXN",
+      "check": "APB_RECM_PADDR_IDLE_HOLD",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0024",
+      "req_id": "VREQ-APB-0024",
+      "kind": "TXN",
+      "check": "APB_RECS_PREADY_LATENCY",
+      "bound": "BND-005"
+    },
+    {
+      "id": "COV_APB_0025",
+      "req_id": "VREQ-APB-0025",
+      "kind": "CAP",
+      "check": "",
+      "bound": "BND-006"
+    },
+    {
+      "id": "COV_APB_0026",
+      "req_id": "VREQ-APB-0026",
+      "kind": "CAP",
+      "check": "",
+      "bound": "BND-003"
+    },
+    {
+      "id": "COV_APB_0027",
+      "req_id": "VREQ-APB-0027",
+      "kind": "CAP",
+      "check": "",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0028",
+      "req_id": "VREQ-APB-0028",
+      "kind": "CAP",
+      "check": "",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0029",
+      "req_id": "VREQ-APB-0029",
+      "kind": "CAP",
+      "check": "",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0030",
+      "req_id": "VREQ-APB-0030",
+      "kind": "CAP",
+      "check": "",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0031",
+      "req_id": "VREQ-APB-0031",
+      "kind": "CAP",
+      "check": "",
+      "bound": "BND-008"
+    },
+    {
+      "id": "COV_APB_0033",
+      "req_id": "VREQ-APB-0033",
+      "kind": "CAP",
+      "check": "",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0034",
+      "req_id": "VREQ-APB-0034",
+      "kind": "CAP",
+      "check": "",
+      "bound": "BND-004"
+    },
+    {
+      "id": "COV_APB_0035",
+      "req_id": "VREQ-APB-0035",
+      "kind": "CAP",
+      "check": "",
+      "bound": null
+    },
+    {
+      "id": "COV_APB_0037",
+      "req_id": "VREQ-APB-0037",
+      "kind": "CAP",
+      "check": "",
+      "bound": "BND-007"
+    },
+    {
+      "id": "COV_APB_0038",
+      "req_id": "VREQ-APB-0038",
+      "kind": "CAP",
+      "check": "",
+      "bound": null
+    }
+  ],
+  "bounds": [
+    {
+      "id": "BND-001",
+      "quantity": "SETUP duration",
+      "unit": "cycle",
+      "valid_min": "1",
+      "valid_max": "1",
+      "invalid_below": "0",
+      "invalid_above": "2",
+      "source_req": "VREQ-APB-0019"
+    },
+    {
+      "id": "BND-002",
+      "quantity": "Read byte mask",
+      "unit": "unsigned",
+      "valid_min": "0",
+      "valid_max": "0",
+      "invalid_below": "-",
+      "invalid_above": "1",
+      "source_req": "VREQ-APB-0011"
+    },
+    {
+      "id": "BND-003",
+      "quantity": "Write byte mask",
+      "unit": "unsigned",
+      "valid_min": "0",
+      "valid_max": "15",
+      "invalid_below": "-",
+      "invalid_above": "-",
+      "source_req": "VREQ-APB-0026"
+    },
+    {
+      "id": "BND-004",
+      "quantity": "Local outstanding requests",
+      "unit": "count",
+      "valid_min": "0",
+      "valid_max": "1",
+      "invalid_below": "-",
+      "invalid_above": "2",
+      "source_req": "VREQ-APB-0022"
+    },
+    {
+      "id": "BND-005",
+      "quantity": "Wait budget at default setting",
+      "unit": "cycle",
+      "valid_min": "0",
+      "valid_max": "16",
+      "invalid_below": "-",
+      "invalid_above": "17",
+      "source_req": "VREQ-APB-0024"
+    },
+    {
+      "id": "BND-006",
+      "quantity": "Address encoding",
+      "unit": "unsigned",
+      "valid_min": "0",
+      "valid_max": "4294967295",
+      "invalid_below": "-",
+      "invalid_above": "-",
+      "source_req": "VREQ-APB-0025"
+    },
+    {
+      "id": "BND-007",
+      "quantity": "Data encoding",
+      "unit": "unsigned",
+      "valid_min": "0",
+      "valid_max": "4294967295",
+      "invalid_below": "-",
+      "invalid_above": "-",
+      "source_req": "VREQ-APB-0026"
+    },
+    {
+      "id": "BND-008",
+      "quantity": "Protection encoding",
+      "unit": "unsigned",
+      "valid_min": "0",
+      "valid_max": "7",
+      "invalid_below": "-",
+      "invalid_above": "-",
+      "source_req": "VREQ-APB-0031"
+    },
+    {
+      "id": "BND-009",
+      "quantity": "Address width",
+      "unit": "bit",
+      "valid_min": "32",
+      "valid_max": "32",
+      "invalid_below": "31",
+      "invalid_above": "33",
+      "source_req": "VREQ-APB-0036"
+    },
+    {
+      "id": "BND-010",
+      "quantity": "Data width",
+      "unit": "bit",
+      "valid_min": "32",
+      "valid_max": "32",
+      "invalid_below": "31",
+      "invalid_above": "33",
+      "source_req": "VREQ-APB-0036"
+    }
+  ],
+  "tests": [
+    {
+      "name": "st_apb_errm_psel_x_pos",
+      "kind": "pos",
+      "check": "APB_ERRM_PSEL_X",
+      "req_id": "VREQ-APB-0001"
+    },
+    {
+      "name": "st_apb_errm_psel_x_neg",
+      "kind": "neg",
+      "check": "APB_ERRM_PSEL_X",
+      "req_id": "VREQ-APB-0001"
+    },
+    {
+      "name": "st_apb_errm_penable_x_pos",
+      "kind": "pos",
+      "check": "APB_ERRM_PENABLE_X",
+      "req_id": "VREQ-APB-0002"
+    },
+    {
+      "name": "st_apb_errm_penable_x_neg",
+      "kind": "neg",
+      "check": "APB_ERRM_PENABLE_X",
+      "req_id": "VREQ-APB-0002"
+    },
+    {
+      "name": "st_apb_errm_pwrite_x_pos",
+      "kind": "pos",
+      "check": "APB_ERRM_PWRITE_X",
+      "req_id": "VREQ-APB-0003"
+    },
+    {
+      "name": "st_apb_errm_pwrite_x_neg",
+      "kind": "neg",
+      "check": "APB_ERRM_PWRITE_X",
+      "req_id": "VREQ-APB-0003"
+    },
+    {
+      "name": "st_apb_errm_paddr_x_pos",
+      "kind": "pos",
+      "check": "APB_ERRM_PADDR_X",
+      "req_id": "VREQ-APB-0004"
+    },
+    {
+      "name": "st_apb_errm_paddr_x_neg",
+      "kind": "neg",
+      "check": "APB_ERRM_PADDR_X",
+      "req_id": "VREQ-APB-0004"
+    },
+    {
+      "name": "st_apb_errm_pprot_x_pos",
+      "kind": "pos",
+      "check": "APB_ERRM_PPROT_X",
+      "req_id": "VREQ-APB-0005"
+    },
+    {
+      "name": "st_apb_errm_pprot_x_neg",
+      "kind": "neg",
+      "check": "APB_ERRM_PPROT_X",
+      "req_id": "VREQ-APB-0005"
+    },
+    {
+      "name": "st_apb_errm_pstrb_x_pos",
+      "kind": "pos",
+      "check": "APB_ERRM_PSTRB_X",
+      "req_id": "VREQ-APB-0006"
+    },
+    {
+      "name": "st_apb_errm_pstrb_x_neg",
+      "kind": "neg",
+      "check": "APB_ERRM_PSTRB_X",
+      "req_id": "VREQ-APB-0006"
+    },
+    {
+      "name": "st_apb_errs_pready_x_pos",
+      "kind": "pos",
+      "check": "APB_ERRS_PREADY_X",
+      "req_id": "VREQ-APB-0007"
+    },
+    {
+      "name": "st_apb_errs_pready_x_neg",
+      "kind": "neg",
+      "check": "APB_ERRS_PREADY_X",
+      "req_id": "VREQ-APB-0007"
+    },
+    {
+      "name": "st_apb_errs_pslverr_x_pos",
+      "kind": "pos",
+      "check": "APB_ERRS_PSLVERR_X",
+      "req_id": "VREQ-APB-0008"
+    },
+    {
+      "name": "st_apb_errs_pslverr_x_neg",
+      "kind": "neg",
+      "check": "APB_ERRS_PSLVERR_X",
+      "req_id": "VREQ-APB-0008"
+    },
+    {
+      "name": "st_apb_errm_pwdata_x_pos",
+      "kind": "pos",
+      "check": "APB_ERRM_PWDATA_X",
+      "req_id": "VREQ-APB-0009"
+    },
+    {
+      "name": "st_apb_errm_pwdata_x_neg",
+      "kind": "neg",
+      "check": "APB_ERRM_PWDATA_X",
+      "req_id": "VREQ-APB-0009"
+    },
+    {
+      "name": "st_apb_errs_prdata_valid_pos",
+      "kind": "pos",
+      "check": "APB_ERRS_PRDATA_VALID",
+      "req_id": "VREQ-APB-0010"
+    },
+    {
+      "name": "st_apb_errs_prdata_valid_neg",
+      "kind": "neg",
+      "check": "APB_ERRS_PRDATA_VALID",
+      "req_id": "VREQ-APB-0010"
+    },
+    {
+      "name": "st_apb_errm_pstrb_read_zero_pos",
+      "kind": "pos",
+      "check": "APB_ERRM_PSTRB_READ_ZERO",
+      "req_id": "VREQ-APB-0011"
+    },
+    {
+      "name": "st_apb_errm_pstrb_read_zero_neg",
+      "kind": "neg",
+      "check": "APB_ERRM_PSTRB_READ_ZERO",
+      "req_id": "VREQ-APB-0011"
+    },
+    {
+      "name": "st_apb_errm_paddr_stable_pos",
+      "kind": "pos",
+      "check": "APB_ERRM_PADDR_STABLE",
+      "req_id": "VREQ-APB-0012"
+    },
+    {
+      "name": "st_apb_errm_paddr_stable_neg",
+      "kind": "neg",
+      "check": "APB_ERRM_PADDR_STABLE",
+      "req_id": "VREQ-APB-0012"
+    },
+    {
+      "name": "st_apb_errm_pwrite_stable_pos",
+      "kind": "pos",
+      "check": "APB_ERRM_PWRITE_STABLE",
+      "req_id": "VREQ-APB-0013"
+    },
+    {
+      "name": "st_apb_errm_pwrite_stable_neg",
+      "kind": "neg",
+      "check": "APB_ERRM_PWRITE_STABLE",
+      "req_id": "VREQ-APB-0013"
+    },
+    {
+      "name": "st_apb_errm_pprot_stable_pos",
+      "kind": "pos",
+      "check": "APB_ERRM_PPROT_STABLE",
+      "req_id": "VREQ-APB-0014"
+    },
+    {
+      "name": "st_apb_errm_pprot_stable_neg",
+      "kind": "neg",
+      "check": "APB_ERRM_PPROT_STABLE",
+      "req_id": "VREQ-APB-0014"
+    },
+    {
+      "name": "st_apb_errm_pstrb_stable_pos",
+      "kind": "pos",
+      "check": "APB_ERRM_PSTRB_STABLE",
+      "req_id": "VREQ-APB-0015"
+    },
+    {
+      "name": "st_apb_errm_pstrb_stable_neg",
+      "kind": "neg",
+      "check": "APB_ERRM_PSTRB_STABLE",
+      "req_id": "VREQ-APB-0015"
+    },
+    {
+      "name": "st_apb_errm_pwdata_stable_pos",
+      "kind": "pos",
+      "check": "APB_ERRM_PWDATA_STABLE",
+      "req_id": "VREQ-APB-0016"
+    },
+    {
+      "name": "st_apb_errm_pwdata_stable_neg",
+      "kind": "neg",
+      "check": "APB_ERRM_PWDATA_STABLE",
+      "req_id": "VREQ-APB-0016"
+    },
+    {
+      "name": "st_apb_recs_pslverr_quiet_pos",
+      "kind": "pos",
+      "check": "APB_RECS_PSLVERR_QUIET",
+      "req_id": "VREQ-APB-0017"
+    },
+    {
+      "name": "st_apb_recs_pslverr_quiet_neg",
+      "kind": "neg",
+      "check": "APB_RECS_PSLVERR_QUIET",
+      "req_id": "VREQ-APB-0017"
+    },
+    {
+      "name": "st_apb_errm_penable_entry_pos",
+      "kind": "pos",
+      "check": "APB_ERRM_PENABLE_ENTRY",
+      "req_id": "VREQ-APB-0018"
+    },
+    {
+      "name": "st_apb_errm_penable_entry_neg",
+      "kind": "neg",
+      "check": "APB_ERRM_PENABLE_ENTRY",
+      "req_id": "VREQ-APB-0018"
+    },
+    {
+      "name": "st_apb_errm_penable_setup_pos",
+      "kind": "pos",
+      "check": "APB_ERRM_PENABLE_SETUP",
+      "req_id": "VREQ-APB-0019"
+    },
+    {
+      "name": "st_apb_errm_penable_setup_neg",
+      "kind": "neg",
+      "check": "APB_ERRM_PENABLE_SETUP",
+      "req_id": "VREQ-APB-0019"
+    },
+    {
+      "name": "st_apb_errm_psel_wait_pos",
+      "kind": "pos",
+      "check": "APB_ERRM_PSEL_WAIT",
+      "req_id": "VREQ-APB-0020"
+    },
+    {
+      "name": "st_apb_errm_psel_wait_neg",
+      "kind": "neg",
+      "check": "APB_ERRM_PSEL_WAIT",
+      "req_id": "VREQ-APB-0020"
+    },
+    {
+      "name": "st_apb_errm_penable_exit_pos",
+      "kind": "pos",
+      "check": "APB_ERRM_PENABLE_EXIT",
+      "req_id": "VREQ-APB-0021"
+    },
+    {
+      "name": "st_apb_errm_penable_exit_neg",
+      "kind": "neg",
+      "check": "APB_ERRM_PENABLE_EXIT",
+      "req_id": "VREQ-APB-0021"
+    },
+    {
+      "name": "st_apb_errb_pending_at_eot_pos",
+      "kind": "pos",
+      "check": "APB_ERRB_PENDING_AT_EOT",
+      "req_id": "VREQ-APB-0022"
+    },
+    {
+      "name": "st_apb_errb_pending_at_eot_neg",
+      "kind": "neg",
+      "check": "APB_ERRB_PENDING_AT_EOT",
+      "req_id": "VREQ-APB-0022"
+    },
+    {
+      "name": "st_apb_recm_paddr_idle_hold_pos",
+      "kind": "pos",
+      "check": "APB_RECM_PADDR_IDLE_HOLD",
+      "req_id": "VREQ-APB-0023"
+    },
+    {
+      "name": "st_apb_recm_paddr_idle_hold_neg",
+      "kind": "neg",
+      "check": "APB_RECM_PADDR_IDLE_HOLD",
+      "req_id": "VREQ-APB-0023"
+    },
+    {
+      "name": "st_apb_recs_pready_latency_pos",
+      "kind": "pos",
+      "check": "APB_RECS_PREADY_LATENCY",
+      "req_id": "VREQ-APB-0024"
+    },
+    {
+      "name": "st_apb_recs_pready_latency_neg",
+      "kind": "neg",
+      "check": "APB_RECS_PREADY_LATENCY",
+      "req_id": "VREQ-APB-0024"
+    },
+    {
+      "name": "st_cap_001_cap",
+      "kind": "cap",
+      "check": "",
+      "req_id": "VREQ-APB-0025;VREQ-APB-0010;VREQ-APB-0011"
+    },
+    {
+      "name": "st_cap_002_cap",
+      "kind": "cap",
+      "check": "",
+      "req_id": "VREQ-APB-0026;VREQ-APB-0009;VREQ-APB-0015;VREQ-APB-0016"
+    },
+    {
+      "name": "st_cap_003_cap",
+      "kind": "cap",
+      "check": "",
+      "req_id": "VREQ-APB-0027;VREQ-APB-0033;VREQ-APB-0020;VREQ-APB-0024"
+    },
+    {
+      "name": "st_cap_004_cap",
+      "kind": "cap",
+      "check": "",
+      "req_id": "VREQ-APB-0028;VREQ-APB-0021"
+    },
+    {
+      "name": "st_cap_005_cap",
+      "kind": "cap",
+      "check": "",
+      "req_id": "VREQ-APB-0029;VREQ-APB-0017"
+    },
+    {
+      "name": "st_cap_006_cap",
+      "kind": "cap",
+      "check": "",
+      "req_id": "VREQ-APB-0030"
+    },
+    {
+      "name": "st_cap_007_cap",
+      "kind": "cap",
+      "check": "",
+      "req_id": "VREQ-APB-0031;VREQ-APB-0032;VREQ-APB-0014"
+    },
+    {
+      "name": "st_cap_008_cap",
+      "kind": "cap",
+      "check": "",
+      "req_id": "VREQ-APB-0034;VREQ-APB-0022"
+    },
+    {
+      "name": "st_cap_009_cap",
+      "kind": "cap",
+      "check": "",
+      "req_id": "VREQ-APB-0035"
+    },
+    {
+      "name": "st_cap_010_cap",
+      "kind": "cap",
+      "check": "",
+      "req_id": "VREQ-APB-0037;VREQ-APB-0010"
+    },
+    {
+      "name": "st_cap_011_cap",
+      "kind": "cap",
+      "check": "",
+      "req_id": "VREQ-APB-0038;VREQ-APB-0023"
+    },
+    {
+      "name": "st_cap_012_cap",
+      "kind": "cap",
+      "check": "",
+      "req_id": "VREQ-APB-0001;VREQ-APB-0002;VREQ-APB-0003;VREQ-APB-0004;VREQ-APB-0005;VREQ-APB-0006;VREQ-APB-0009;VREQ-APB-0011;VREQ-APB-0012;VREQ-APB-0013;VREQ-APB-0014;VREQ-APB-0015;VREQ-APB-0016;VREQ-APB-0018;VREQ-APB-0019;VREQ-APB-0020;VREQ-APB-0021;VREQ-APB-0023"
+    },
+    {
+      "name": "st_cap_013_cap",
+      "kind": "cap",
+      "check": "",
+      "req_id": "VREQ-APB-0007;VREQ-APB-0008;VREQ-APB-0010;VREQ-APB-0017;VREQ-APB-0024"
+    },
+    {
+      "name": "st_cap_014_cap",
+      "kind": "cap",
+      "check": "",
+      "req_id": "VREQ-APB-0022"
+    },
+    {
+      "name": "st_passive",
+      "kind": "topic",
+      "check": "",
+      "req_id": "-",
+      "expect": []
+    },
+    {
+      "name": "st_two_instances",
+      "kind": "topic",
+      "check": "",
+      "req_id": "-",
+      "expect": [
+        "APB_ERRM_PSEL_X"
+      ]
+    },
+    {
+      "name": "st_x_idle",
+      "kind": "topic",
+      "check": "",
+      "req_id": "-",
+      "expect": []
+    },
+    {
+      "name": "st_reset_mid_transfer",
+      "kind": "topic",
+      "check": "",
+      "req_id": "-",
+      "expect": []
+    },
+    {
+      "name": "st_double_fault",
+      "kind": "topic",
+      "check": "",
+      "req_id": "-",
+      "expect": [
+        "APB_ERRM_PSEL_X",
+        "APB_ERRM_PENABLE_X"
+      ]
+    }
+  ],
+  "architecture": {
+    "base": "vlsit_vip_base_pkg",
+    "uvm": "IEEE 1800.2-2020. Proposed library Accellera UVM 2020.3.1 per flow default. Installation and compatibility unconfirmed.",
+    "build_or_reuse": "Build"
+  }
+}

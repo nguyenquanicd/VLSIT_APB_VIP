@@ -1,0 +1,71 @@
+# Self-test regression of the VIP (VQUA-08): test, kind, expected result.
+# expected: 'clean' = no error; '1x <CHECK_ID>' = exactly one report of that check.
+# Checker mutation (VQUA-06) re-runs every neg test with +VLSIT_MUTATE=<CHECK_ID>; it must then fail.
+
+st_apb_errm_psel_x_pos                       pos    clean
+st_apb_errm_psel_x_neg                       neg    1x APB_ERRM_PSEL_X
+st_apb_errm_penable_x_pos                    pos    clean
+st_apb_errm_penable_x_neg                    neg    1x APB_ERRM_PENABLE_X
+st_apb_errm_pwrite_x_pos                     pos    clean
+st_apb_errm_pwrite_x_neg                     neg    1x APB_ERRM_PWRITE_X
+st_apb_errm_paddr_x_pos                      pos    clean
+st_apb_errm_paddr_x_neg                      neg    1x APB_ERRM_PADDR_X
+st_apb_errm_pprot_x_pos                      pos    clean
+st_apb_errm_pprot_x_neg                      neg    1x APB_ERRM_PPROT_X
+st_apb_errm_pstrb_x_pos                      pos    clean
+st_apb_errm_pstrb_x_neg                      neg    1x APB_ERRM_PSTRB_X
+st_apb_errs_pready_x_pos                     pos    clean
+st_apb_errs_pready_x_neg                     neg    1x APB_ERRS_PREADY_X
+st_apb_errs_pslverr_x_pos                    pos    clean
+st_apb_errs_pslverr_x_neg                    neg    1x APB_ERRS_PSLVERR_X
+st_apb_errm_pwdata_x_pos                     pos    clean
+st_apb_errm_pwdata_x_neg                     neg    1x APB_ERRM_PWDATA_X
+st_apb_errs_prdata_valid_pos                 pos    clean
+st_apb_errs_prdata_valid_neg                 neg    1x APB_ERRS_PRDATA_VALID
+st_apb_errm_pstrb_read_zero_pos              pos    clean
+st_apb_errm_pstrb_read_zero_neg              neg    1x APB_ERRM_PSTRB_READ_ZERO
+st_apb_errm_paddr_stable_pos                 pos    clean
+st_apb_errm_paddr_stable_neg                 neg    1x APB_ERRM_PADDR_STABLE
+st_apb_errm_pwrite_stable_pos                pos    clean
+st_apb_errm_pwrite_stable_neg                neg    1x APB_ERRM_PWRITE_STABLE
+st_apb_errm_pprot_stable_pos                 pos    clean
+st_apb_errm_pprot_stable_neg                 neg    1x APB_ERRM_PPROT_STABLE
+st_apb_errm_pstrb_stable_pos                 pos    clean
+st_apb_errm_pstrb_stable_neg                 neg    1x APB_ERRM_PSTRB_STABLE
+st_apb_errm_pwdata_stable_pos                pos    clean
+st_apb_errm_pwdata_stable_neg                neg    1x APB_ERRM_PWDATA_STABLE
+st_apb_recs_pslverr_quiet_pos                pos    clean
+st_apb_recs_pslverr_quiet_neg                neg    1x APB_RECS_PSLVERR_QUIET
+st_apb_errm_penable_entry_pos                pos    clean
+st_apb_errm_penable_entry_neg                neg    1x APB_ERRM_PENABLE_ENTRY
+st_apb_errm_penable_setup_pos                pos    clean
+st_apb_errm_penable_setup_neg                neg    1x APB_ERRM_PENABLE_SETUP
+st_apb_errm_psel_wait_pos                    pos    clean
+st_apb_errm_psel_wait_neg                    neg    1x APB_ERRM_PSEL_WAIT
+st_apb_errm_penable_exit_pos                 pos    clean
+st_apb_errm_penable_exit_neg                 neg    1x APB_ERRM_PENABLE_EXIT
+st_apb_errb_pending_at_eot_pos               pos    clean
+st_apb_errb_pending_at_eot_neg               neg    1x APB_ERRB_PENDING_AT_EOT
+st_apb_recm_paddr_idle_hold_pos              pos    clean
+st_apb_recm_paddr_idle_hold_neg              neg    1x APB_RECM_PADDR_IDLE_HOLD
+st_apb_recs_pready_latency_pos               pos    clean
+st_apb_recs_pready_latency_neg               neg    1x APB_RECS_PREADY_LATENCY
+st_cap_001_cap                               cap    clean
+st_cap_002_cap                               cap    clean
+st_cap_003_cap                               cap    clean
+st_cap_004_cap                               cap    clean
+st_cap_005_cap                               cap    clean
+st_cap_006_cap                               cap    clean
+st_cap_007_cap                               cap    clean
+st_cap_008_cap                               cap    clean
+st_cap_009_cap                               cap    clean
+st_cap_010_cap                               cap    clean
+st_cap_011_cap                               cap    clean
+st_cap_012_cap                               cap    clean
+st_cap_013_cap                               cap    clean
+st_cap_014_cap                               cap    clean
+st_passive                                   topic  clean
+st_two_instances                             topic  1x APB_ERRM_PSEL_X
+st_x_idle                                    topic  clean
+st_reset_mid_transfer                        topic  clean
+st_double_fault                              topic  1x APB_ERRM_PSEL_X 1x APB_ERRM_PENABLE_X
