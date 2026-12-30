@@ -24,3 +24,7 @@ Design reference — Arm IHI 0024E, chapter 5. Runtime qualification is NOT_RUN.
 ## APB5 active and passive UVM observation
 
 See the [peer and monitor API](peer_modes.md). Runtime qualification is deferred.
+
+## APB5 consecutive transfers
+
+See [mixed reads and writes, wake timing and target startup](train.md).

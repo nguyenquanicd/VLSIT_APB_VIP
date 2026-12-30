@@ -89,6 +89,14 @@ typedef struct packed {
   } response_t;
   mailbox #(request_t) captured=new();
   mailbox #(response_t) pending=new();
+  // Optional clocked startup for target(). Either select or wake keeps
+  // the target awake. Credits saturate, including while a reply is pending.
+  int unsigned startup_cycles=0;
+  int unsigned awake_samples=0;
+  always @(posedge pclk or negedge presetn) begin
+    if(presetn!==1 || (pwakeup!==1 && psel!==1)) awake_samples<=0;
+    else if(awake_samples<startup_cycles) awake_samples<=awake_samples+1;
+  end
   task automatic target();
     forever begin
       pready=0; pslverr=0; prdata=0; pruser=0; pbuser=0;
@@ -103,6 +111,7 @@ typedef struct packed {
             captured.put(q); pending.get(r);
             @(negedge pclk);
             repeat(r.waits) @(negedge pclk);
+            while(awake_samples<startup_cycles) @(negedge pclk);
             {prdata,pruser,pbuser,pslverr}={r.data,r.ruser,r.buser,r.error}; pready=1;
             do @(posedge pclk); while(psel!==1 || penable!==1);
             @(negedge pclk); pready=0; pslverr=0;

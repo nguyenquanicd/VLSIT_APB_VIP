@@ -17,3 +17,7 @@ endfunction
 ~~~
 
 The example is a compilation reference. Runtime qualification is deferred.
+
+## APB5 consecutive transfers
+
+See [mixed reads and writes, wake timing and target startup](train.md).
