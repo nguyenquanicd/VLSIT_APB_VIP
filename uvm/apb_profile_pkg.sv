@@ -577,6 +577,36 @@ endclass
       offsets.push_back(0);
     endfunction
 
+    function bit append_rows(input bit wr,input longint unsigned address,
+        input longint signed stride,input int unsigned row_bytes,
+        input logic [7:0] payload[$],input bit enabled[$],
+        input logic [3:0] protection='0,
+        input logic [(AUW>0?AUW:1)-1:0] request_user='0,
+        input logic [(WUW>0?WUW:1)-1:0] write_user='0);
+      bit signed [96:0] cursor,delta;
+      if(invalid_plan || !row_bytes || !payload.size() || payload.size()%row_bytes ||
+         (enabled.size() && (!wr || enabled.size()!=payload.size())) ||
+         64'(bytes.size())+payload.size()>=32'h7fffffff) begin
+        invalid_plan=1; return 0;
+      end
+      cursor=address; delta=stride;
+      for(int i=0;i<payload.size();i+=row_bytes) begin
+        if(cursor<0 || cursor+97'(row_bytes)>(97'd1<<AW)) begin
+          invalid_plan=1; return 0;
+        end
+        cursor+=delta;
+      end
+      cursor=address;
+      for(int i=0;i<payload.size();i+=row_bytes) begin
+        bit mask[$];
+        if(enabled.size()) mask=enabled[i:i+row_bytes-1];
+        if(!append_span(wr,cursor[63:0],payload[i:i+row_bytes-1],mask,
+                        protection,request_user,write_user)) return 0;
+        cursor+=delta;
+      end
+      return 1;
+    endfunction
+
     function bit append_span(input bit wr,input longint unsigned address,
         input logic [7:0] payload[$],input bit enabled[$],
         input logic [3:0] protection='0,

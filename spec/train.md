@@ -50,3 +50,7 @@ See [legacy byte access](legacy_bytes.md) for explicit storage windows, strobe m
 ## Byte span trains
 
 See [Combine masked byte spans in one typed APB transfer train](span_train.md). Runtime qualification remains NOT_RUN.
+
+## Strided spans
+
+See [Plan signed row strides for masked APB access trains](strided_rows.md). Runtime qualification remains NOT_RUN.

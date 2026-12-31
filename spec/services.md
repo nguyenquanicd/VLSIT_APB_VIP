@@ -35,3 +35,7 @@ Enable the [sparse target](sparse_target.md) for byte storage, protection checks
 ## Byte span trains
 
 See [Combine masked byte spans in one typed APB transfer train](span_train.md). Runtime qualification remains NOT_RUN.
+
+## Strided spans
+
+See [Plan signed row strides for masked APB access trains](strided_rows.md). Runtime qualification remains NOT_RUN.

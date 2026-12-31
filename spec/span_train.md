@@ -27,3 +27,7 @@ The example writes selected lanes at 0x101 through 0x104, reads the range back a
 
 
 Runtime qualification remains NOT_RUN.
+
+## Strided spans
+
+See [Plan signed row strides for masked APB access trains](strided_rows.md). Runtime qualification remains NOT_RUN.
