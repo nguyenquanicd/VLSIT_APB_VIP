@@ -58,3 +58,7 @@ See [Plan signed row strides for masked APB access trains](strided_rows.md). Run
 ## Register side effects
 
 See [Model APB register field side effects at successful access completion](register_effects.md). Runtime qualification remains NOT_RUN.
+
+## Received parity
+
+See [Observe peer parity across APB5 setup wait and completion cycles](received_parity.md). Runtime qualification remains NOT_RUN.

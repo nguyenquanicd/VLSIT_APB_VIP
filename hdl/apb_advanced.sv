@@ -47,12 +47,62 @@ interface apb5_link_if #(parameter int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW
   wire [8*(((BUW>0?BUW:1)+7)/8)-1:0] pbuser_pad=BUW?pbuser:'0;
   for(genvar i=0;i<(((BUW>0?BUW:1)+7)/8);i++)
     assign pbuserchk[i]=BUW?~^pbuser_pad[8*i+:8]:1'b0;
+  // Compare independently received CHK pins with local recomputation.
+  // Each enable selects the corresponding fault bit below.
+  bit [13:0] parity_check_enable='0;
+  wire [((AW+7)/8>0?((AW+7)/8):1)-1:0] rx_paddrchk;
+  wire rx_pctrlchk;
+  wire rx_pselchk;
+  wire rx_penablechk;
+  wire [(DW/8>0?(DW/8):1)-1:0] rx_pwdatachk;
+  wire rx_pstrbchk;
+  wire rx_pwakeupchk;
+  wire [((AUW+7)/8>0?((AUW+7)/8):1)-1:0] rx_pauserchk;
+  wire [((WUW+7)/8>0?((WUW+7)/8):1)-1:0] rx_pwuserchk;
+  wire rx_preadychk;
+  wire [(DW/8>0?(DW/8):1)-1:0] rx_prdatachk;
+  wire rx_pslverrchk;
+  wire [((RUW+7)/8>0?((RUW+7)/8):1)-1:0] rx_pruserchk;
+  wire [((BUW+7)/8>0?((BUW+7)/8):1)-1:0] rx_pbuserchk;
+  bit [13:0] parity_faults;
+  always_comb begin
+    parity_faults[0]=presetn===1 && parity_check_enable[0] && (psel===1) &&
+      ($isunknown(rx_paddrchk) || rx_paddrchk!==paddrchk);
+    parity_faults[1]=presetn===1 && parity_check_enable[1] && (psel===1) &&
+      ($isunknown(rx_pctrlchk) || rx_pctrlchk!==pctrlchk);
+    parity_faults[2]=presetn===1 && parity_check_enable[2] && (1) &&
+      ($isunknown(rx_pselchk) || rx_pselchk!==pselchk);
+    parity_faults[3]=presetn===1 && parity_check_enable[3] && (psel===1) &&
+      ($isunknown(rx_penablechk) || rx_penablechk!==penablechk);
+    parity_faults[4]=presetn===1 && parity_check_enable[4] && (psel===1 && pwrite===1) &&
+      ($isunknown(rx_pwdatachk) || rx_pwdatachk!==pwdatachk);
+    parity_faults[5]=presetn===1 && parity_check_enable[5] && (psel===1 && pwrite===1) &&
+      ($isunknown(rx_pstrbchk) || rx_pstrbchk!==pstrbchk);
+    parity_faults[6]=presetn===1 && parity_check_enable[6] && (1) &&
+      ($isunknown(rx_pwakeupchk) || rx_pwakeupchk!==pwakeupchk);
+    parity_faults[7]=presetn===1 && parity_check_enable[7] && (AUW>0 && psel===1) &&
+      ($isunknown(rx_pauserchk) || rx_pauserchk!==pauserchk);
+    parity_faults[8]=presetn===1 && parity_check_enable[8] && (WUW>0 && psel===1 && pwrite===1) &&
+      ($isunknown(rx_pwuserchk) || rx_pwuserchk!==pwuserchk);
+    parity_faults[9]=presetn===1 && parity_check_enable[9] && (psel===1 && penable===1) &&
+      ($isunknown(rx_preadychk) || rx_preadychk!==preadychk);
+    parity_faults[10]=presetn===1 && parity_check_enable[10] && (psel===1 && penable===1 && pready===1 && pwrite===0) &&
+      ($isunknown(rx_prdatachk) || rx_prdatachk!==prdatachk);
+    parity_faults[11]=presetn===1 && parity_check_enable[11] && (psel===1 && penable===1 && pready===1) &&
+      ($isunknown(rx_pslverrchk) || rx_pslverrchk!==pslverrchk);
+    parity_faults[12]=presetn===1 && parity_check_enable[12] && (RUW>0 && psel===1 && penable===1 && pready===1 && pwrite===0) &&
+      ($isunknown(rx_pruserchk) || rx_pruserchk!==pruserchk);
+    parity_faults[13]=presetn===1 && parity_check_enable[13] && (BUW>0 && psel===1 && penable===1 && pready===1) &&
+      ($isunknown(rx_pbuserchk) || rx_pbuserchk!==pbuserchk);
+  end
+
   initial if(AW<1 || AW>32 || !(DW inside {8,16,32}) || UW<0 || AUW<0 || WUW<0 || RUW<0 || BUW<0)
     $fatal(1,"APB width");
   clocking monitor_cb @(posedge pclk);
     default input #1step;
     input presetn,psel,penable,pready,pwrite,paddr,pwdata,pstrb,pnse,pprot;
     input pauser,pwuser,pruser,pbuser,prdata,pslverr,pwakeup;
+    input parity_faults;
   endclocking
   task automatic idle();
     psel=0; penable=0; pwakeup=0; pstrb=0; pwrite=0; paddr=0;

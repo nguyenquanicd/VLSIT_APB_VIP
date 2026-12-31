@@ -30,6 +30,7 @@ package apb_profile_pkg;
     logic wakeup;
     bit back_to_back,previous_write;
     bit malformed,aborted_by_reset;
+    bit [13:0] parity_faults;
     virtual function void do_copy(uvm_object rhs);
       self_t source;
       if(!$cast(source,rhs)) begin
@@ -54,6 +55,7 @@ package apb_profile_pkg;
       wakeup=source.wakeup;
       back_to_back=source.back_to_back; previous_write=source.previous_write;
       malformed=source.malformed;
+      parity_faults=source.parity_faults;
       aborted_by_reset=source.aborted_by_reset;
     endfunction
     virtual function bit do_compare(uvm_object rhs,uvm_comparer comparer);
@@ -68,7 +70,7 @@ package apb_profile_pkg;
       if(write_user!==other.write_user) return 0;
       if(read_data!==other.read_data) return 0;
       if(read_user!==other.read_user) return 0;
-      if(response_user!==other.response_user) return 0;
+      if(response_user!==other.response_user || parity_faults!==other.parity_faults) return 0;
       if(wakeup!==other.wakeup || back_to_back!=other.back_to_back ||
          (back_to_back && previous_write!=other.previous_write)) return 0;
       return 1;
@@ -79,6 +81,7 @@ package apb_profile_pkg;
     virtual function void do_record(uvm_recorder recorder);
       super.do_record(recorder);
       recorder.record_string("transaction",convert2string());
+      recorder.record_field("parity_faults",parity_faults,14,UVM_HEX);
     endfunction
     function new(string name="transfer_item");
       super.new(name);
@@ -322,7 +325,10 @@ package apb_profile_pkg;
         complete=0;
         adjacent=last_completed; last_completed=0;
         if(item!=null) begin
-          if(!in_reset && changed_request(item)) item.malformed=1;
+          if(!in_reset) begin
+            item.parity_faults|=bus.monitor_cb.parity_faults;
+            if(changed_request(item) || item.parity_faults) item.malformed=1;
+          end
           if(in_reset) begin item.status=2; item.aborted_by_reset=1; complete=1; end
           else if(bus.monitor_cb.psel!==1 || bus.monitor_cb.penable!==1) begin
             item.status=3; item.malformed=1; complete=1;
@@ -354,6 +360,8 @@ package apb_profile_pkg;
           item.request_user=AUW?bus.monitor_cb.pauser:'0; item.write_user=WUW?bus.monitor_cb.pwuser:'0;
           item.malformed=$isunknown({bus.monitor_cb.pwrite,item.address,item.protection,item.strobes}) ||
                          (!item.write && item.strobes!='0);
+          item.parity_faults=bus.monitor_cb.parity_faults;
+          if(item.parity_faults) item.malformed=1;
           item.wakeup=bus.monitor_cb.pwakeup; outstanding=1; outstanding_ap.write(1);
         end
       end

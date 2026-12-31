@@ -20,3 +20,7 @@ The selected transfer must progress from setup into access, persist through wait
 | a_wide_exit | c_wide_exit |
 
 Covers count antecedent occurrences only. Runtime verification status is NOT_RUN.
+
+## Received parity
+
+See [Observe peer parity across APB5 setup wait and completion cycles](received_parity.md). Runtime qualification remains NOT_RUN.

@@ -51,3 +51,7 @@ Drive clock and reset externally. Start a native target on port zero and peer.se
 apb_user_resize retains low bits and zero extends wider destinations. It checks discarded bits for ones or unknown values. Request loss covers PAUSER and write-only PWUSER. REJECT_REQUEST_LOSS defaults to one. The adapter suppresses the downstream selection and returns a local error during ACCESS. Response loss covers PBUSER on completion and PRUSER on successful reads. ERROR_RESPONSE_LOSS defaults to one and raises upstream PSLVERR. The peripheral has already completed the transaction and side effects remain. Either policy can be cleared for intentional truncation. Observe request_loss through setup and access and response_loss at completion even when error conversion is disabled.
 
 The example was compiled statically. Functional qualification remains pending.
+
+## Received parity
+
+See [Observe peer parity across APB5 setup wait and completion cycles](received_parity.md). Runtime qualification remains NOT_RUN.
