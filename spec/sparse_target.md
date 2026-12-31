@@ -25,3 +25,7 @@ Call add_sparse_region before starting the target. Arguments are inclusive low a
 Preload sparse_bytes by byte address. Unwritten locations read sparse_fill, initially zero. Reset aborts pending work. Storage persists unless sparse_clear_on_reset is enabled, which clears preloads too when starting under reset. Cumulative sparse_reads, sparse_writes and sparse_errors count completed operations.
 
 This optional storage policy supplies stimulus. Runtime verification with independent RTL remains NOT_RUN.
+
+## Register side effects
+
+See [Model APB register field side effects at successful access completion](register_effects.md). Runtime qualification remains NOT_RUN.

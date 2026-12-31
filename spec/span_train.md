@@ -31,3 +31,7 @@ Runtime qualification remains NOT_RUN.
 ## Strided spans
 
 See [Plan signed row strides for masked APB access trains](strided_rows.md). Runtime qualification remains NOT_RUN.
+
+## Register side effects
+
+See [Model APB register field side effects at successful access completion](register_effects.md). Runtime qualification remains NOT_RUN.

@@ -166,6 +166,55 @@ typedef struct packed {
     return sparse_bytes.exists(addr)?sparse_bytes[addr]:sparse_fill;
   endfunction
 
+  typedef struct packed {
+    bit [DW-1:0] initial_value,rw,w1c,w1s,w1t,rc,rs,visible;
+    bit reset_on_bus;
+  } sparse_register_t;
+  sparse_register_t sparse_registers[sparse_addr_t];
+
+  function automatic void init_sparse_word(input sparse_addr_t addr,input bit [DW-1:0] value);
+    for(int k=0;k<DW/8;k++) sparse_bytes[addr+k]=value[8*k+:8];
+  endfunction
+
+  function automatic void add_sparse_register(input sparse_addr_t addr,
+      input bit [DW-1:0] initial_value,rw='0,w1c='0,w1s='0,w1t='0,rc='0,rs='0,visible='1,
+      input bit reset_on_bus=1);
+    sparse_register_t policy;
+    if(target_running || addr%(DW/8) || 64'(addr)+DW/8>(64'd1<<AW) ||
+       sparse_registers.exists(addr) || |(rw & (w1c|w1s|w1t)) ||
+       |(w1c & (w1s|w1t)) || |(w1s & w1t) || |(rc & rs))
+      $fatal(1,"Invalid APB register policy or address");
+    policy='{initial_value,rw,w1c,w1s,w1t,rc,rs,visible,reset_on_bus};
+    sparse_registers[addr]=policy;
+    init_sparse_word(addr,initial_value);
+  endfunction
+
+  function automatic void sparse_commit(input request_t q);
+    sparse_register_t policy;
+    logic [7:0] value,data_byte;
+    if(!sparse_registers.exists(q.addr)) begin
+      if(q.wr) for(int k=0;k<DW/8;k++)
+        if(q.mask[k]) sparse_bytes[q.addr+k]=q.data[8*k+:8];
+      return;
+    end
+    policy=sparse_registers[q.addr];
+    for(int k=0;k<DW/8;k++) begin
+      if(q.wr && !q.mask[k]) continue;
+      value=sparse_read(q.addr+k);
+      if(q.wr) begin
+        data_byte=q.data[8*k+:8];
+        value=(value & ~policy.rw[8*k+:8]) | (data_byte & policy.rw[8*k+:8]);
+        value &= ~(data_byte & policy.w1c[8*k+:8]);
+        value |= data_byte & policy.w1s[8*k+:8];
+        value ^= data_byte & policy.w1t[8*k+:8];
+      end else begin
+        value &= ~policy.rc[8*k+:8];
+        value |= policy.rs[8*k+:8];
+      end
+      sparse_bytes[q.addr+k]=value;
+    end
+  endfunction
+
   function automatic response_t sparse_response(input request_t q);
     response_t r;
     int unsigned waits;
@@ -176,8 +225,10 @@ typedef struct packed {
       r.waits=waits;
       if(q.wr) r.error|=!selected_bytes_known(q.data,q.mask);
       else if(q.mask!=0) r.error=1;
-      if(!q.wr && !r.error)
+      if(!q.wr && !r.error) begin
         for(int k=0;k<DW/8;k++) r.data[8*k+:8]=sparse_read(q.addr+k);
+        if(sparse_registers.exists(q.addr)) r.data &= sparse_registers[q.addr].visible;
+      end
     end
     return r;
   endfunction
@@ -189,7 +240,12 @@ typedef struct packed {
     forever begin
       pready=0; pslverr=0; prdata=0; pruser=0; pbuser=0;
       local_store=sparse_mode;
-      if(local_store && sparse_clear_on_reset && presetn!==1) sparse_bytes.delete();
+      if(local_store && presetn!==1) begin
+        if(sparse_clear_on_reset) sparse_bytes.delete();
+        foreach(sparse_registers[a])
+          if(sparse_clear_on_reset || sparse_registers[a].reset_on_bus)
+            init_sparse_word(a,sparse_registers[a].initial_value);
+      end
       wait(presetn===1);
       fork begin
         fork
@@ -207,11 +263,11 @@ typedef struct packed {
             do @(posedge pclk); while(psel!==1 || penable!==1);
             if(local_store && presetn===1) begin
               if(r.error) sparse_errors++;
-              else if(q.wr) begin
-                for(int k=0;k<DW/8;k++)
-                  if(q.mask[k]) sparse_bytes[q.addr+k]=q.data[8*k+:8];
-                sparse_writes++;
-              end else sparse_reads++;
+              else begin
+                sparse_commit(q);
+                if(q.wr) sparse_writes++;
+                else sparse_reads++;
+              end
             end
             @(negedge pclk); pready=0; pslverr=0;
           end
