@@ -116,9 +116,80 @@ typedef struct packed {
     if(presetn!==1 || (pwakeup!==1 && psel!==1)) awake_samples<=0;
     else if(awake_samples<startup_cycles) awake_samples<=awake_samples+1;
   end
+  bit target_running=0;
+  logic [(RUW>0?RUW:1)-1:0] sparse_ruser='0;
+  logic [(BUW>0?BUW:1)-1:0] sparse_buser='0;
+  // Optional little-endian byte store. Regions are inclusive.
+  typedef bit [AW-1:0] sparse_addr_t;
+  typedef struct {
+    sparse_addr_t low,high;
+    bit readable,writable;
+    int unsigned waits;
+    bit [3:0] prot_mask,prot_value;
+  } sparse_region_t;
+  sparse_region_t sparse_regions[$];
+  logic [7:0] sparse_bytes[sparse_addr_t];
+  logic [7:0] sparse_fill='0;
+  bit sparse_mode=0,sparse_clear_on_reset=0;
+  longint unsigned sparse_reads=0,sparse_writes=0,sparse_errors=0;
+
+  function automatic void add_sparse_region(input sparse_addr_t low,high,
+      input bit readable,writable,input int unsigned waits=0,
+      input bit [3:0] prot_mask=0,prot_value=0);
+    sparse_region_t region;
+    if(target_running || low>high) $fatal(1,"Invalid or late sparse region");
+    foreach(sparse_regions[i])
+      if(low<=sparse_regions[i].high && high>=sparse_regions[i].low)
+        $fatal(1,"Overlapping sparse regions");
+    region='{low,high,readable,writable,waits,prot_mask,prot_value};
+    sparse_regions.push_back(region);
+  endfunction
+
+  function automatic bit sparse_allowed(input sparse_addr_t addr,input int unsigned n,
+      input logic wr,input logic [3:0] prot,output int unsigned waits);
+    logic [AW:0] last_byte;
+    waits=0;
+    if(!n || n-1>{AW{1'b1}}) return 0;
+    last_byte={1'b0,addr}+(n-1);
+    if(last_byte[AW]) return 0;
+    if(!sparse_regions.size()) return 1;
+    foreach(sparse_regions[i]) begin
+      if(addr<sparse_regions[i].low || last_byte>sparse_regions[i].high) continue;
+      waits=sparse_regions[i].waits;
+      return (wr?sparse_regions[i].writable:sparse_regions[i].readable) &&
+             (((prot^sparse_regions[i].prot_value)&sparse_regions[i].prot_mask)===0);
+    end
+    return 0;
+  endfunction
+
+  function automatic logic [7:0] sparse_read(input sparse_addr_t addr);
+    return sparse_bytes.exists(addr)?sparse_bytes[addr]:sparse_fill;
+  endfunction
+
+  function automatic response_t sparse_response(input request_t q);
+    response_t r;
+    int unsigned waits;
+    r='0; r.ruser=sparse_ruser; r.buser=sparse_buser;
+    if($isunknown({q.addr,q.wr,q.mask}) || q.addr%(DW/8)) r.error=1;
+    else begin
+      r.error=!sparse_allowed(q.addr,DW/8,q.wr,q.protection,waits);
+      r.waits=waits;
+      if(q.wr) r.error|=!selected_bytes_known(q.data,q.mask);
+      else if(q.mask!=0) r.error=1;
+      if(!q.wr && !r.error)
+        for(int k=0;k<DW/8;k++) r.data[8*k+:8]=sparse_read(q.addr+k);
+    end
+    return r;
+  endfunction
+
   task automatic target();
+    bit local_store;
+    if(target_running) $fatal(1,"APB target already active");
+    target_running=1;
     forever begin
       pready=0; pslverr=0; prdata=0; pruser=0; pbuser=0;
+      local_store=sparse_mode;
+      if(local_store && sparse_clear_on_reset && presetn!==1) sparse_bytes.delete();
       wait(presetn===1);
       fork begin
         fork
@@ -127,12 +198,21 @@ typedef struct packed {
             request_t q;
             do @(posedge pclk); while(psel!==1 || penable!==0);
             q={paddr,pwdata,pstrb,(AUW?pauser:'0),(WUW?pwuser:'0),pnse,pprot,pwrite};
-            captured.put(q); pending.get(r);
+            if(local_store) r=sparse_response(q);
+            else begin captured.put(q); pending.get(r); end
             @(negedge pclk);
             repeat(r.waits) @(negedge pclk);
             while(awake_samples<startup_cycles) @(negedge pclk);
             {prdata,pruser,pbuser,pslverr}={r.data,(RUW?r.ruser:'0),(BUW?r.buser:'0),r.error}; pready=1;
             do @(posedge pclk); while(psel!==1 || penable!==1);
+            if(local_store && presetn===1) begin
+              if(r.error) sparse_errors++;
+              else if(q.wr) begin
+                for(int k=0;k<DW/8;k++)
+                  if(q.mask[k]) sparse_bytes[q.addr+k]=q.data[8*k+:8];
+                sparse_writes++;
+              end else sparse_reads++;
+            end
             @(negedge pclk); pready=0; pslverr=0;
           end
           wait(presetn!==1);

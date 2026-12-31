@@ -201,3 +201,7 @@ See [legacy byte access](spec/legacy_bytes.md) for explicit storage windows, str
 ## Parameterized pin checks
 
 Added 6 optional [pin assertions and trigger covers](spec/wide_checks.md) for apb5_link_if. Runtime verification is deferred.
+
+## Optional sparse storage
+
+Enable the [sparse target](spec/sparse_target.md) for byte storage, protection checks and per-region wait cycles. The default reply API remains available.

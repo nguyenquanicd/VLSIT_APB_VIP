@@ -27,3 +27,7 @@ See [mixed reads and writes, wake timing and target startup](train.md).
 ## Multi-peripheral access
 
 See [APB routing and register access](routing.md) for per-target selects, APB3 bridges and APB4/APB5 UVM register adapters.
+
+## Optional sparse storage
+
+Enable the [sparse target](sparse_target.md) for byte storage, protection checks and per-region wait cycles. The default reply API remains available.

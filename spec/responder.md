@@ -90,3 +90,7 @@ See [mixed reads and writes, wake timing and target startup](train.md).
 ## Optional APB5 fields
 
 See [independent USER widths and peripheral adaptation](user_widths.md) for zero-width channels, packet packing and truncation policies.
+
+## Optional sparse storage
+
+Enable the [sparse target](sparse_target.md) for byte storage, protection checks and per-region wait cycles. The default reply API remains available.
