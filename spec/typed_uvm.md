@@ -29,3 +29,7 @@ See [APB routing and register access](routing.md) for per-target selects, APB3 b
 ## Optional APB5 fields
 
 See [independent USER widths and peripheral adaptation](user_widths.md) for zero-width channels, packet packing and truncation policies.
+
+## Byte span trains
+
+See [Combine masked byte spans in one typed APB transfer train](span_train.md). Runtime qualification remains NOT_RUN.

@@ -46,3 +46,7 @@ See [independent USER widths and peripheral adaptation](user_widths.md) for zero
 ## APB3 byte writes
 
 See [legacy byte access](legacy_bytes.md) for explicit storage windows, strobe merging and wait-state handling.
+
+## Byte span trains
+
+See [Combine masked byte spans in one typed APB transfer train](span_train.md). Runtime qualification remains NOT_RUN.

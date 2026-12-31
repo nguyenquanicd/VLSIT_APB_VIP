@@ -562,6 +562,86 @@ endclass
     endtask
   endclass
 
+  // Flatten disjoint byte ranges into one back-to-back APB train.
+  class span_train_seq #(int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW)
+      extends train_seq #(AW,DW,UW,AUW,WUW,RUW,BUW);
+    typedef span_train_seq #(AW,DW,UW,AUW,WUW,RUW,BUW) self_t;
+    typedef transfer_item #(AW,DW,UW,AUW,WUW,RUW,BUW) beat_t;
+    `uvm_object_param_utils(self_t)
+    logic [7:0] bytes[$];
+    int unsigned offsets[$],codes[$],completed[$];
+    protected int lane_of[$],beat_of[$];
+    protected bit invalid_plan;
+    function new(string name="span_train_seq");
+      super.new(name);
+      offsets.push_back(0);
+    endfunction
+
+    function bit append_span(input bit wr,input longint unsigned address,
+        input logic [7:0] payload[$],input bit enabled[$],
+        input logic [3:0] protection='0,
+        input logic [(AUW>0?AUW:1)-1:0] request_user='0,
+        input logic [(WUW>0?WUW:1)-1:0] write_user='0);
+      longint unsigned limit,cursor;
+      int i;
+      limit=64'h1<<AW;
+      if(invalid_plan || !payload.size() || address>=limit || payload.size()>limit-address ||
+         64'(bytes.size())+payload.size()>=32'h7fffffff ||
+         (enabled.size() && (!wr || enabled.size()!=payload.size()))) begin
+        invalid_plan=1; return 0;
+      end
+      cursor=address; i=0;
+      while(i<payload.size()) begin
+        beat_t q;
+        int lane,n;
+        lane=cursor%(DW/8); n=DW/8-lane;
+        if(n>payload.size()-i) n=payload.size()-i;
+        q=beat_t::type_id::create("span_access");
+        q.address=cursor-lane; q.write=wr; q.protection=protection;
+        q.request_user=request_user; q.write_user=wr?write_user:'0;
+        q.strobes='0; q.data='0;
+        for(int j=0;j<n;j++) begin
+          bit use_byte;
+          use_byte=!enabled.size() || enabled[i+j];
+          bytes.push_back(payload[i+j]); lane_of.push_back(lane+j);
+          if(use_byte) beat_of.push_back(train.beats.size());
+          else beat_of.push_back(-1);
+          if(wr && use_byte) begin
+            q.strobes[lane+j]=1;
+            q.data[8*(lane+j)+:8]=payload[i+j];
+          end
+        end
+        if(!wr || |q.strobes) train.beats.push_back(q);
+        i+=n; cursor+=n;
+      end
+      offsets.push_back(bytes.size());
+      return 1;
+    endfunction
+
+    virtual task body();
+      int span;
+      completed.delete(); codes.delete(); span=0;
+      repeat(offsets.size()-1) completed.push_back(0);
+      foreach(beat_of[i]) codes.push_back(beat_of[i]<0?6:5);
+      train.completed=0; train.status=3;
+      if(invalid_plan || !bytes.size() ||
+         (!train.use_wakeup && (train.lead_cycles || train.tail_cycles))) return;
+      if(!train.beats.size()) begin train.status=0; return; end
+      super.body();
+      foreach(beat_of[i]) begin
+        beat_t q;
+        if(i==offsets[span+1]) span++;
+        if(beat_of[i]<0) continue;
+        q=train.beats[beat_of[i]];
+        codes[i]=q.status;
+        if(!q.status && beat_of[i]<train.completed) begin
+          completed[span]++;
+          if(!q.write) bytes[i]=q.read_data[8*lane_of[i]+:8];
+        end
+      end
+    endtask
+  endclass
+
   // The driver completes the original request in place.
   class apb5_reg_adapter #(int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW) extends uvm_reg_adapter;
     `uvm_object_param_utils(apb5_reg_adapter #(AW,DW,UW,AUW,WUW,RUW,BUW))

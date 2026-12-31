@@ -205,3 +205,7 @@ Added 6 optional [pin assertions and trigger covers](spec/wide_checks.md) for ap
 ## Optional sparse storage
 
 Enable the [sparse target](spec/sparse_target.md) for byte storage, protection checks and per-region wait cycles. The default reply API remains available.
+
+## Byte span trains
+
+See [Combine masked byte spans in one typed APB transfer train](spec/span_train.md). Runtime qualification remains NOT_RUN.
