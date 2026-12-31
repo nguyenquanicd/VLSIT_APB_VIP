@@ -30,3 +30,7 @@ The example enables the three response groups present when USER fields are omitt
 
 
 Runtime qualification remains NOT_RUN.
+
+## Parity across peripheral routing
+
+See [Route APB5 check pins with peripheral selection](parity_routing.md). Runtime qualification remains NOT_RUN.

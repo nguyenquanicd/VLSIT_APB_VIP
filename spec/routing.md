@@ -57,3 +57,7 @@ See [independent USER widths and peripheral adaptation](user_widths.md) for zero
 ## APB3 byte writes
 
 See [legacy byte access](legacy_bytes.md) for explicit storage windows, strobe merging and wait-state handling.
+
+## Parity across peripheral routing
+
+See [Route APB5 check pins with peripheral selection](parity_routing.md). Runtime qualification remains NOT_RUN.

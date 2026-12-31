@@ -373,7 +373,8 @@ module apb_select #(
   parameter int N=1, AW=32, DW=32, UW=8,
   parameter logic [AW-1:0] LOW[N]='{default:'0},
   parameter logic [AW-1:0] HIGH[N]='{default:'1},
-  parameter int AUW=UW,WUW=UW,RUW=UW,BUW=UW
+  parameter int AUW=UW,WUW=UW,RUW=UW,BUW=UW,
+  parameter bit ROUTE_PARITY=0
 )(apb5_link_if upstream, apb5_link_if downstream[N],
   output logic [N-1:0] selected, output logic decode_error);
   timeunit 1ns; timeprecision 1ps;
@@ -428,6 +429,45 @@ module apb_select #(
       upstream.prdata=data[j]; upstream.pruser=ruser[j]; upstream.pbuser=buser[j];
     end
   end
+  if(ROUTE_PARITY) begin : route_parity
+    localparam int RCHK=(RUW>0?(RUW+7)/8:1),BCHK=(BUW>0?(BUW+7)/8:1);
+    typedef struct packed {
+      logic ready,error;
+      logic [DW/8-1:0] data;
+      logic [RCHK-1:0] ruser_bits;
+      logic [BCHK-1:0] buser_bits;
+    } response_checks_t;
+    wire response_checks_t from_target[N];
+    response_checks_t to_requester;
+
+    for(genvar i=0;i<N;i++) begin : leaf
+      assign downstream[i].rx_paddrchk=upstream.rx_paddrchk;
+      assign downstream[i].rx_pctrlchk=upstream.rx_pctrlchk;
+      assign downstream[i].rx_penablechk=upstream.rx_penablechk;
+      assign downstream[i].rx_pwdatachk=upstream.rx_pwdatachk;
+      assign downstream[i].rx_pstrbchk=upstream.rx_pstrbchk;
+      assign downstream[i].rx_pwakeupchk=upstream.rx_pwakeupchk;
+      assign downstream[i].rx_pauserchk=AUW?upstream.rx_pauserchk:'0;
+      assign downstream[i].rx_pwuserchk=WUW?upstream.rx_pwuserchk:'0;
+      // PSEL is a new signal on each leg, unlike the shared controls.
+      assign downstream[i].rx_pselchk=downstream[i].pselchk;
+      assign from_target[i]={downstream[i].rx_preadychk,downstream[i].rx_pslverrchk,
+                             downstream[i].rx_prdatachk,downstream[i].rx_pruserchk,
+                             downstream[i].rx_pbuserchk};
+    end
+    always_comb begin
+      // Locally generated responses have their own parity.
+      to_requester='{upstream.preadychk,upstream.pslverrchk,upstream.prdatachk,
+                     upstream.pruserchk,upstream.pbuserchk};
+      for(int i=0;i<N;i++) if(selected[i]) to_requester=from_target[i];
+    end
+    assign upstream.rx_preadychk=to_requester.ready;
+    assign upstream.rx_pslverrchk=to_requester.error;
+    assign upstream.rx_prdatachk=to_requester.data;
+    assign upstream.rx_pruserchk=RUW?to_requester.ruser_bits:'0;
+    assign upstream.rx_pbuserchk=BUW?to_requester.buser_bits:'0;
+  end
+
 endmodule
 
 // Connect a legacy peripheral. Never widen a sparse write to a full word.

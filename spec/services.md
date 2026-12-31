@@ -47,3 +47,7 @@ See [Model APB register field side effects at successful access completion](regi
 ## Received parity
 
 See [Observe peer parity across APB5 setup wait and completion cycles](received_parity.md). Runtime qualification remains NOT_RUN.
+
+## Parity across peripheral routing
+
+See [Route APB5 check pins with peripheral selection](parity_routing.md). Runtime qualification remains NOT_RUN.
