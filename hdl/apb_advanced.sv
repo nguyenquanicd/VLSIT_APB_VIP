@@ -622,7 +622,8 @@ endmodule
 
 // Insert at a leaf of apb_select to adapt independent USER widths.
 // No clock crossing. A rejected request never selects the peripheral.
-module apb_user_resize #(parameter bit REJECT_REQUEST_LOSS=1,ERROR_RESPONSE_LOSS=1)(
+module apb_user_resize #(parameter bit REJECT_REQUEST_LOSS=1,ERROR_RESPONSE_LOSS=1,
+    parameter bit ROUTE_PARITY=0)(
   apb5_link_if upstream, apb5_link_if downstream,
   output logic request_loss,response_loss
 );
@@ -660,6 +661,43 @@ module apb_user_resize #(parameter bit REJECT_REQUEST_LOSS=1,ERROR_RESPONSE_LOSS
       if(upstream.pwrite===0 && downstream.pslverr===0 && downstream.RUW>upstream.RUW &&
          (downstream.pruser>>upstream.RUW)!=='0) response_loss=1;
       if(response_loss && ERROR_RESPONSE_LOSS) upstream.pslverr=1;
+    end
+  end
+  if(ROUTE_PARITY) begin : gen_parity
+    wire rejected=request_loss && REJECT_REQUEST_LOSS;
+    wire response_error=response_loss && ERROR_RESPONSE_LOSS;
+
+    assign downstream.rx_paddrchk=upstream.rx_paddrchk;
+    assign downstream.rx_pctrlchk=upstream.rx_pctrlchk;
+    assign downstream.rx_pwdatachk=upstream.rx_pwdatachk;
+    assign downstream.rx_pstrbchk=upstream.rx_pstrbchk;
+    assign downstream.rx_pwakeupchk=upstream.rx_pwakeupchk;
+    assign downstream.rx_pselchk=rejected ? downstream.pselchk : upstream.rx_pselchk;
+    assign downstream.rx_penablechk=rejected ? downstream.penablechk : upstream.rx_penablechk;
+    if(upstream.AUW==downstream.AUW) begin : gen_address_user_passthrough
+      assign downstream.rx_pauserchk=upstream.rx_pauserchk;
+    end else begin : gen_address_user_check
+      assign downstream.rx_pauserchk=downstream.pauserchk;
+    end
+    if(upstream.WUW==downstream.WUW) begin : gen_write_user_passthrough
+      assign downstream.rx_pwuserchk=upstream.rx_pwuserchk;
+    end else begin : gen_write_user_check
+      assign downstream.rx_pwuserchk=downstream.pwuserchk;
+    end
+
+    assign upstream.rx_preadychk=rejected ? upstream.preadychk : downstream.rx_preadychk;
+    assign upstream.rx_prdatachk=rejected ? upstream.prdatachk : downstream.rx_prdatachk;
+    assign upstream.rx_pslverrchk=(rejected || response_error) ?
+                                  upstream.pslverrchk : downstream.rx_pslverrchk;
+    if(upstream.RUW==downstream.RUW) begin : gen_read_user_passthrough
+      assign upstream.rx_pruserchk=rejected ? upstream.pruserchk : downstream.rx_pruserchk;
+    end else begin : gen_read_user_check
+      assign upstream.rx_pruserchk=upstream.pruserchk;
+    end
+    if(upstream.BUW==downstream.BUW) begin : gen_response_user_passthrough
+      assign upstream.rx_pbuserchk=rejected ? upstream.pbuserchk : downstream.rx_pbuserchk;
+    end else begin : gen_response_user_check
+      assign upstream.rx_pbuserchk=upstream.pbuserchk;
     end
   end
 endmodule

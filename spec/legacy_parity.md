@@ -37,3 +37,7 @@ The example uses an APB3 requester and two legacy peripheral styles on the same 
 
 
 Runtime qualification remains NOT_RUN.
+
+## Parity across USER width adaptation
+
+See [Carry APB5 check pins through independent USER width adapters](resize_parity.md). Runtime qualification remains NOT_RUN.
