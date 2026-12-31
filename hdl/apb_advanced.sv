@@ -146,6 +146,39 @@ typedef struct packed {
       end
     end
   endtask
+
+  // Opt-in checks use the actual instance widths.
+  bit strict_pins=0;
+  function automatic bit selected_bytes_known(input logic [DW-1:0] value,
+                                               input logic [DW/8-1:0] lanes);
+    for(int k=0;k<DW/8;k++)
+      if(lanes[k] && $isunknown(value[k*8+:8])) return 0;
+    return 1;
+  endfunction
+  a_wide_control: assert property (@(posedge pclk) disable iff (presetn!==1'b1 || !strict_pins)
+    (1'b1) |-> (!$isunknown({psel,penable})));
+  c_wide_control: cover property (@(posedge pclk) disable iff (presetn!==1'b1 || !strict_pins)
+    (1'b1));
+  a_wide_request: assert property (@(posedge pclk) disable iff (presetn!==1'b1 || !strict_pins)
+    (psel) |-> (!$isunknown({paddr,pwrite,pprot,pnse,pstrb,(AUW>0 ? pauser : 1'b0)}) && (pwrite ? (selected_bytes_known(pwdata,pstrb) && !$isunknown({(WUW>0 ? pwuser : 1'b0)})) : pstrb=='0)));
+  c_wide_request: cover property (@(posedge pclk) disable iff (presetn!==1'b1 || !strict_pins)
+    (psel));
+  a_wide_access: assert property (@(posedge pclk) disable iff (presetn!==1'b1 || !strict_pins)
+    (psel && (!penable || !pready)) |=> (psel && penable && $stable({paddr,pwrite,pprot,pnse,pstrb,(AUW>0 ? pauser : 1'b0)}) && (!pwrite || $stable({pwdata,(WUW>0 ? pwuser : 1'b0)}))));
+  c_wide_access: cover property (@(posedge pclk) disable iff (presetn!==1'b1 || !strict_pins)
+    (psel && (!penable || !pready)));
+  a_wide_ready: assert property (@(posedge pclk) disable iff (presetn!==1'b1 || !strict_pins)
+    (psel && penable) |-> (!$isunknown({pready})));
+  c_wide_ready: cover property (@(posedge pclk) disable iff (presetn!==1'b1 || !strict_pins)
+    (psel && penable));
+  a_wide_response: assert property (@(posedge pclk) disable iff (presetn!==1'b1 || !strict_pins)
+    (psel && penable && pready) |-> (!$isunknown({pslverr,(BUW>0 ? pbuser : 1'b0)}) && (pwrite || pslverr || !$isunknown({prdata,(RUW>0 ? pruser : 1'b0)}))));
+  c_wide_response: cover property (@(posedge pclk) disable iff (presetn!==1'b1 || !strict_pins)
+    (psel && penable && pready));
+  a_wide_exit: assert property (@(posedge pclk) disable iff (presetn!==1'b1 || !strict_pins)
+    (psel && penable && pready) |=> (!penable));
+  c_wide_exit: cover property (@(posedge pclk) disable iff (presetn!==1'b1 || !strict_pins)
+    (psel && penable && pready));
 endinterface
 
 // Disjoint inclusive address windows. Forward global addresses unchanged.

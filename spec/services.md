@@ -23,3 +23,7 @@ See [APB routing and register access](routing.md) for per-target selects, APB3 b
 ## APB3 byte writes
 
 See [legacy byte access](legacy_bytes.md) for explicit storage windows, strobe merging and wait-state handling.
+
+## Parameterized pin checks
+
+Added 6 optional [pin assertions and trigger covers](wide_checks.md) for apb5_link_if. Runtime verification is deferred.

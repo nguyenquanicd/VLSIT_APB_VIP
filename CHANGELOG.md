@@ -93,3 +93,7 @@ See [independent USER widths and peripheral adaptation](spec/user_widths.md) for
 ## APB3 byte writes
 
 See [legacy byte access](spec/legacy_bytes.md) for explicit storage windows, strobe merging and wait-state handling.
+
+## Parameterized pin checks
+
+Added 6 optional [pin assertions and trigger covers](spec/wide_checks.md) for apb5_link_if. Runtime verification is deferred.
