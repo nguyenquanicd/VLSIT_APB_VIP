@@ -32,3 +32,7 @@ See [mixed reads and writes, wake timing and target startup](train.md).
 ## Optional APB5 fields
 
 See [independent USER widths and peripheral adaptation](user_widths.md) for zero-width channels, packet packing and truncation policies.
+
+## APB3 byte writes
+
+See [legacy byte access](legacy_bytes.md) for explicit storage windows, strobe merging and wait-state handling.

@@ -231,6 +231,85 @@ module apb3_peripheral #(parameter int AW=32,DW=32)(
   assign bus.pbuser='0;
 endmodule
 
+// Opt-in APB5 to APB3 byte writes for ordinary storage. Never use
+// read-modify-write on read-sensitive or independently updated registers.
+module apb3_rmw_peripheral #(parameter int AW=32,DW=32,WINDOWS=1,
+    parameter logic [AW:0] FIRST[WINDOWS]='{default:'0},
+    parameter logic [AW:0] LIMIT[WINDOWS]='{default:'0})(
+  apb5_link_if bus, output logic psel,penable,pwrite,
+  output logic [AW-1:0] paddr,output logic [DW-1:0] pwdata,
+  input wire pready,pslverr,input wire [DW-1:0] prdata);
+  timeunit 1ns; timeprecision 1ps;
+  localparam int LANES=DW/8;
+  typedef enum logic [2:0] {IDLE,SETUP,ACCESS,LOCAL_ERR,LOCAL_OK} phase_t;
+  phase_t phase;
+  logic [LANES-1:0] strobe;
+  logic [DW-1:0] merged;
+  bit merge_read,known_merge;
+  initial begin
+    if($bits(bus.paddr)!=AW || $bits(bus.pwdata)!=DW ||
+       !(DW inside {8,16,32}) || AW<1 || AW>32 || WINDOWS<1)
+      $fatal(1,"APB3 RMW geometry");
+    for(int i=0;i<WINDOWS;i++)
+      if($isunknown({FIRST[i],LIMIT[i]}) || FIRST[i]>LIMIT[i] ||
+         LIMIT[i]>(33'd1<<AW)) $fatal(1,"APB3 RMW window %0d",i);
+  end
+  function automatic bit permitted(input logic [AW-1:0] address);
+    if(address%LANES) return 0;
+    for(int i=0;i<WINDOWS;i++)
+      if({1'b0,address}>=FIRST[i] && 33'(address)+LANES<=LIMIT[i]) return 1;
+    return 0;
+  endfunction
+
+  assign bus.pruser='0;
+  assign bus.pbuser='0;
+  always_comb begin
+    merged=pwdata;
+    for(int i=0;i<LANES;i++) if(!strobe[i]) merged[8*i+:8]=prdata[8*i+:8];
+    known_merge=!$isunknown(merged);
+    psel=bus.presetn===1 && (phase inside {SETUP,ACCESS});
+    penable=psel && phase==ACCESS;
+    bus.pready=0; bus.pslverr=0; bus.prdata='0;
+    if(bus.presetn===1 && bus.psel===1 && bus.penable===1) begin
+      case(phase)
+        LOCAL_OK: bus.pready=1;
+        LOCAL_ERR: begin bus.pready=1; bus.pslverr=1; end
+        ACCESS: if(pready===1 && (!merge_read || pslverr!==0 || !known_merge)) begin
+          bus.pready=1;
+          bus.pslverr=pslverr!==0 || (merge_read && !known_merge);
+          if(!pwrite && !merge_read) bus.prdata=prdata;
+        end
+        default: begin end
+      endcase
+    end
+  end
+  always_ff @(posedge bus.pclk or negedge bus.presetn) begin
+    if(!bus.presetn) begin
+      phase<=IDLE; strobe<=0; merge_read<=0;
+      paddr<=0; pwrite<=0; pwdata<=0;
+    end else case(phase)
+      IDLE: if(bus.psel===1 && bus.penable===0) begin
+        paddr<=bus.paddr; pwdata<=bus.pwdata; strobe<=bus.pstrb;
+        pwrite<=bus.pwrite; merge_read<=0;
+        if($isunknown({bus.paddr,bus.pwrite,bus.pstrb}) ||
+           (!bus.pwrite && bus.pstrb!='0)) phase<=LOCAL_ERR;
+        else if(!bus.pwrite || bus.pstrb=='1) phase<=SETUP;
+        else if(!permitted(bus.paddr)) phase<=LOCAL_ERR;
+        else if(bus.pstrb=='0) phase<=LOCAL_OK;
+        else begin phase<=SETUP; pwrite<=0; merge_read<=1; end
+      end
+      SETUP: phase<=ACCESS;
+      ACCESS: if(pready===1) begin
+        if(merge_read && pslverr===0 && known_merge &&
+           bus.psel===1 && bus.penable===1) begin
+          pwdata<=merged; pwrite<=1; merge_read<=0; phase<=SETUP;
+        end else phase<=IDLE;
+      end
+      default: phase<=IDLE;
+    endcase
+  end
+endmodule
+
 // Present an external APB3 requester to the queued target or select fabric.
 module apb3_requester #(parameter int AW=32,DW=32,parameter bit [3:0] PROTECTION=0)(
   apb5_link_if bus,input wire psel,penable,pwrite,

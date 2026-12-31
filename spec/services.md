@@ -19,3 +19,7 @@ Runtime qualification remains deferred.
 ## Multi-peripheral access
 
 See [APB routing and register access](routing.md) for per-target selects, APB3 bridges and APB4/APB5 UVM register adapters.
+
+## APB3 byte writes
+
+See [legacy byte access](legacy_bytes.md) for explicit storage windows, strobe merging and wait-state handling.

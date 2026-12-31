@@ -89,3 +89,7 @@ Both register adapters translate UVM_WRITE and UVM_BURST_WRITE to writes. The re
 ## Optional APB5 fields
 
 See [independent USER widths and peripheral adaptation](spec/user_widths.md) for zero-width channels, packet packing and truncation policies.
+
+## APB3 byte writes
+
+See [legacy byte access](spec/legacy_bytes.md) for explicit storage windows, strobe merging and wait-state handling.

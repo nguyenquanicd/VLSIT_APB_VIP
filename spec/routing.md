@@ -44,7 +44,7 @@ For the reverse direction use apb3_requester on an external requester's bus. Thi
 
 ## UVM register integration
 
-Match the register map bus width to DW/8 and use byte addressing. The fixed APB4 adapter uses apb_item and the parameterized APB5 adapter uses transfer_item. The drivers complete the original object. Both adapters map register byte enables onto write strobes. Read strobes are zero and the returning read covers all lanes. Use full-word writes on APB3 routes. The typed adapter also carries the configured protection, request_user and write_user.
+Match the register map bus width to DW/8 and use byte addressing. The fixed APB4 adapter uses apb_item and the parameterized APB5 adapter uses transfer_item. The drivers complete the original object. Both adapters map register byte enables onto write strobes. Read strobes are zero and the returning read covers all lanes. Use full-word writes on apb3_peripheral routes. The optional apb3_rmw_peripheral accepts byte strobes for declared storage windows. The typed adapter also carries the configured protection, request_user and write_user.
 
 Out-of-range addresses or oversized bus operations are fatal configuration errors. Failed transfers, malformed items, timeout and reset return UVM_NOT_OK. Unknown data in an enabled lane returns UVM_HAS_X on an otherwise successful completion. For explicit prediction disable automatic prediction and connect the typed monitor's observed port to a uvm_reg_predictor specialized on the same transfer_item type. Use a single upstream monitor for the global map to avoid duplicate predictions.
 
@@ -53,3 +53,7 @@ Both register adapters translate UVM_WRITE and UVM_BURST_WRITE to writes. The re
 ## Optional APB5 fields
 
 See [independent USER widths and peripheral adaptation](user_widths.md) for zero-width channels, packet packing and truncation policies.
+
+## APB3 byte writes
+
+See [legacy byte access](legacy_bytes.md) for explicit storage windows, strobe merging and wait-state handling.

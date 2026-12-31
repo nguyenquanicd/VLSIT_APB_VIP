@@ -42,3 +42,7 @@ See [APB routing and register access](routing.md) for per-target selects, APB3 b
 ## Optional APB5 fields
 
 See [independent USER widths and peripheral adaptation](user_widths.md) for zero-width channels, packet packing and truncation policies.
+
+## APB3 byte writes
+
+See [legacy byte access](legacy_bytes.md) for explicit storage windows, strobe merging and wait-state handling.
