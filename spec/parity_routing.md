@@ -28,3 +28,7 @@ The example shows a 24-bit address, 32-bit data and independent USER widths. It 
 
 
 Runtime qualification remains NOT_RUN.
+
+## APB3 boundary parity
+
+See [Generate APB5 check pins at legacy APB3 bridge boundaries](legacy_parity.md). Runtime qualification remains NOT_RUN.

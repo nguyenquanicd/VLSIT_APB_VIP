@@ -47,3 +47,7 @@ Supply the clock, reset and an APB3 target. With the first permitted region belo
 ~~~
 
 Source implementation only. Runtime qualification remains pending.
+
+## APB3 boundary parity
+
+See [Generate APB5 check pins at legacy APB3 bridge boundaries](legacy_parity.md). Runtime qualification remains NOT_RUN.

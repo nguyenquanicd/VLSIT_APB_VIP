@@ -56,3 +56,7 @@ See [Observe peer parity across APB5 setup wait and completion cycles](received_
 ## Parity across peripheral routing
 
 See [Route APB5 check pins with peripheral selection](parity_routing.md). Runtime qualification remains NOT_RUN.
+
+## APB3 boundary parity
+
+See [Generate APB5 check pins at legacy APB3 bridge boundaries](legacy_parity.md). Runtime qualification remains NOT_RUN.

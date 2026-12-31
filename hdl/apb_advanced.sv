@@ -470,8 +470,18 @@ module apb_select #(
 
 endmodule
 
+// Generate response check pins at the APB5 side of a legacy leaf.
+module apb_legacy_response_checks(apb5_link_if bus);
+  timeunit 1ns; timeprecision 1ps;
+  assign bus.rx_preadychk=bus.preadychk;
+  assign bus.rx_pslverrchk=bus.pslverrchk;
+  assign bus.rx_prdatachk=bus.prdatachk;
+  assign bus.rx_pruserchk=bus.pruserchk;
+  assign bus.rx_pbuserchk=bus.pbuserchk;
+endmodule
+
 // Connect a legacy peripheral. Never widen a sparse write to a full word.
-module apb3_peripheral #(parameter int AW=32,DW=32)(
+module apb3_peripheral #(parameter int AW=32,DW=32,parameter bit EMIT_CHECKS=0)(
   apb5_link_if bus, output wire psel,penable,pwrite,
   output wire [AW-1:0] paddr,output wire [DW-1:0] pwdata,
   input wire pready,pslverr,input wire [DW-1:0] prdata);
@@ -488,13 +498,17 @@ module apb3_peripheral #(parameter int AW=32,DW=32)(
   assign bus.prdata=reject_write ? '0 : prdata;
   assign bus.pruser='0;
   assign bus.pbuser='0;
+  if(EMIT_CHECKS) begin : gen_response_checks
+    apb_legacy_response_checks checks(bus);
+  end
 endmodule
 
 // Opt-in APB5 to APB3 byte writes for ordinary storage. Never use
 // read-modify-write on read-sensitive or independently updated registers.
 module apb3_rmw_peripheral #(parameter int AW=32,DW=32,WINDOWS=1,
     parameter logic [AW:0] FIRST[WINDOWS]='{default:'0},
-    parameter logic [AW:0] LIMIT[WINDOWS]='{default:'0})(
+    parameter logic [AW:0] LIMIT[WINDOWS]='{default:'0},
+    parameter bit EMIT_CHECKS=0)(
   apb5_link_if bus, output logic psel,penable,pwrite,
   output logic [AW-1:0] paddr,output logic [DW-1:0] pwdata,
   input wire pready,pslverr,input wire [DW-1:0] prdata);
@@ -522,6 +536,9 @@ module apb3_rmw_peripheral #(parameter int AW=32,DW=32,WINDOWS=1,
 
   assign bus.pruser='0;
   assign bus.pbuser='0;
+  if(EMIT_CHECKS) begin : gen_response_checks
+    apb_legacy_response_checks checks(bus);
+  end
   always_comb begin
     merged=pwdata;
     for(int i=0;i<LANES;i++) if(!strobe[i]) merged[8*i+:8]=prdata[8*i+:8];
@@ -570,7 +587,8 @@ module apb3_rmw_peripheral #(parameter int AW=32,DW=32,WINDOWS=1,
 endmodule
 
 // Present an external APB3 requester to the queued target or select fabric.
-module apb3_requester #(parameter int AW=32,DW=32,parameter bit [3:0] PROTECTION=0)(
+module apb3_requester #(parameter int AW=32,DW=32,parameter bit [3:0] PROTECTION=0,
+    parameter bit EMIT_CHECKS=0)(
   apb5_link_if bus,input wire psel,penable,pwrite,
   input wire [AW-1:0] paddr,input wire [DW-1:0] pwdata,
   output wire pready,pslverr,output wire [DW-1:0] prdata);
@@ -586,6 +604,17 @@ module apb3_requester #(parameter int AW=32,DW=32,parameter bit [3:0] PROTECTION
   assign bus.pwakeup=psel;
   assign bus.pauser='0;
   assign bus.pwuser='0;
+  if(EMIT_CHECKS) begin : gen_request_checks
+    assign bus.rx_paddrchk=bus.paddrchk;
+    assign bus.rx_pctrlchk=bus.pctrlchk;
+    assign bus.rx_pselchk=bus.pselchk;
+    assign bus.rx_penablechk=bus.penablechk;
+    assign bus.rx_pwdatachk=bus.pwdatachk;
+    assign bus.rx_pstrbchk=bus.pstrbchk;
+    assign bus.rx_pwakeupchk=bus.pwakeupchk;
+    assign bus.rx_pauserchk=bus.pauserchk;
+    assign bus.rx_pwuserchk=bus.pwuserchk;
+  end
   assign pready=bus.pready;
   assign pslverr=bus.pslverr;
   assign prdata=bus.prdata;
