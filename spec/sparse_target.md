@@ -29,3 +29,7 @@ This optional storage policy supplies stimulus. Runtime verification with indepe
 ## Register side effects
 
 See [Model APB register field side effects at successful access completion](register_effects.md). Runtime qualification remains NOT_RUN.
+
+## Mixed sparse and external APB5 regions
+
+See [Mixed sparse and external APB5 regions](mixed_regions.md). Runtime qualification remains NOT_RUN.

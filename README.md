@@ -233,3 +233,7 @@ See [Generate APB5 check pins at legacy APB3 bridge boundaries](spec/legacy_pari
 ## Parity across USER width adaptation
 
 See [Carry APB5 check pins through independent USER width adapters](spec/resize_parity.md). Runtime qualification remains NOT_RUN.
+
+## Mixed sparse and external APB5 regions
+
+See [Mixed sparse and external APB5 regions](spec/mixed_regions.md). Runtime qualification remains NOT_RUN.

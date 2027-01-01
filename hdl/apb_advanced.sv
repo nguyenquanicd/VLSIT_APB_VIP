@@ -158,6 +158,23 @@ typedef struct packed {
   } response_t;
   mailbox #(request_t) captured=new();
   mailbox #(response_t) pending=new();
+
+  typedef struct packed {
+    longint unsigned ticket;
+    request_t request;
+  } external_request_t;
+  mailbox #(external_request_t) external_requests=new();
+  longint unsigned next_external_ticket=1,active_external_ticket=0;
+  bit external_reply_valid=0;
+  response_t external_response;
+
+  function automatic bit reply_region(input longint unsigned ticket,input response_t response);
+    if(presetn!==1 || $isunknown(ticket) || ticket==0 ||
+       ticket!==active_external_ticket || external_reply_valid) return 0;
+    external_response=response;
+    external_reply_valid=1;
+    return 1;
+  endfunction
   // Optional clocked startup for target(). Either select or wake keeps
   // the target awake. Credits saturate, including while a reply is pending.
   int unsigned startup_cycles=0;
@@ -176,6 +193,7 @@ typedef struct packed {
     bit readable,writable;
     int unsigned waits;
     bit [3:0] prot_mask,prot_value;
+    bit external_reply;
   } sparse_region_t;
   sparse_region_t sparse_regions[$];
   logic [7:0] sparse_bytes[sparse_addr_t];
@@ -185,27 +203,33 @@ typedef struct packed {
 
   function automatic void add_sparse_region(input sparse_addr_t low,high,
       input bit readable,writable,input int unsigned waits=0,
-      input bit [3:0] prot_mask=0,prot_value=0);
+      input bit [3:0] prot_mask=0,prot_value=0,input bit external_reply=0);
     sparse_region_t region;
     if(target_running || low>high) $fatal(1,"Invalid or late sparse region");
     foreach(sparse_regions[i])
       if(low<=sparse_regions[i].high && high>=sparse_regions[i].low)
         $fatal(1,"Overlapping sparse regions");
-    region='{low,high,readable,writable,waits,prot_mask,prot_value};
+    region='{low,high,readable,writable,waits,prot_mask,prot_value,external_reply};
     sparse_regions.push_back(region);
   endfunction
 
+  function automatic void add_external_region(input sparse_addr_t low,high,
+      input bit readable=1,writable=1,input int unsigned waits=0,
+      input bit [3:0] prot_mask=0,prot_value=0);
+    add_sparse_region(low,high,readable,writable,waits,prot_mask,prot_value,1);
+  endfunction
+
   function automatic bit sparse_allowed(input sparse_addr_t addr,input int unsigned n,
-      input logic wr,input logic [3:0] prot,output int unsigned waits);
+      input logic wr,input logic [3:0] prot,output int unsigned waits,output bit external_reply);
     logic [AW:0] last_byte;
-    waits=0;
+    waits=0; external_reply=0;
     if(!n || n-1>{AW{1'b1}}) return 0;
     last_byte={1'b0,addr}+(n-1);
     if(last_byte[AW]) return 0;
     if(!sparse_regions.size()) return 1;
     foreach(sparse_regions[i]) begin
       if(addr<sparse_regions[i].low || last_byte>sparse_regions[i].high) continue;
-      waits=sparse_regions[i].waits;
+      waits=sparse_regions[i].waits; external_reply=sparse_regions[i].external_reply;
       return (wr?sparse_regions[i].writable:sparse_regions[i].readable) &&
              (((prot^sparse_regions[i].prot_value)&sparse_regions[i].prot_mask)===0);
     end
@@ -265,23 +289,36 @@ typedef struct packed {
     end
   endfunction
 
-  function automatic response_t sparse_response(input request_t q);
+  function automatic response_t sparse_response(input request_t q,output bit external_reply);
     response_t r;
     int unsigned waits;
-    r='0; r.ruser=sparse_ruser; r.buser=sparse_buser;
+    r='0; r.ruser=sparse_ruser; r.buser=sparse_buser; external_reply=0;
     if($isunknown({q.addr,q.wr,q.mask}) || q.addr%(DW/8)) r.error=1;
     else begin
-      r.error=!sparse_allowed(q.addr,DW/8,q.wr,q.protection,waits);
+      r.error=!sparse_allowed(q.addr,DW/8,q.wr,q.protection,waits,external_reply);
       r.waits=waits;
       if(q.wr) r.error|=!selected_bytes_known(q.data,q.mask);
       else if(q.mask!=0) r.error=1;
-      if(!q.wr && !r.error) begin
+      if(!q.wr && !r.error && !external_reply) begin
         for(int k=0;k<DW/8;k++) r.data[8*k+:8]=sparse_read(q.addr+k);
         if(sparse_registers.exists(q.addr)) r.data &= sparse_registers[q.addr].visible;
       end
     end
+    if(r.error) external_reply=0;
     return r;
   endfunction
+
+  task automatic region_response(input request_t q,ref response_t r);
+    int unsigned region_waits;
+    region_waits=r.waits;
+    active_external_ticket=next_external_ticket++;
+    external_reply_valid=0;
+    external_requests.put({active_external_ticket,q});
+    wait(external_reply_valid);
+    r=external_response;
+    active_external_ticket=0; external_reply_valid=0;
+    if(r.waits<region_waits) r.waits=region_waits;
+  endtask
 
   task automatic target();
     bit local_store;
@@ -302,16 +339,19 @@ typedef struct packed {
           forever begin
             response_t r;
             request_t q;
+            bit external_reply;
             do @(posedge pclk); while(psel!==1 || penable!==0);
             q={paddr,pwdata,pstrb,(AUW?pauser:'0),(WUW?pwuser:'0),pnse,pprot,pwrite};
-            if(local_store) r=sparse_response(q);
-            else begin captured.put(q); pending.get(r); end
+            if(local_store) begin
+              r=sparse_response(q,external_reply);
+              if(external_reply) region_response(q,r);
+            end else begin captured.put(q); pending.get(r); end
             @(negedge pclk);
             repeat(r.waits) @(negedge pclk);
             while(awake_samples<startup_cycles) @(negedge pclk);
             {prdata,pruser,pbuser,pslverr}={r.data,(RUW?r.ruser:'0),(BUW?r.buser:'0),r.error}; pready=1;
             do @(posedge pclk); while(psel!==1 || penable!==1);
-            if(local_store && presetn===1) begin
+            if(local_store && !external_reply && presetn===1) begin
               if(r.error) sparse_errors++;
               else begin
                 sparse_commit(q);
@@ -327,6 +367,9 @@ typedef struct packed {
       end join
       begin
         request_t q; response_t r;
+        external_request_t external_q;
+        active_external_ticket=0; external_reply_valid=0;
+        while(external_requests.try_get(external_q)) begin end
         while(captured.try_get(q)) begin end
         while(pending.try_get(r)) begin end
       end

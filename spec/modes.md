@@ -37,3 +37,7 @@ See [APB routing and register access](routing.md) for per-target selects, APB3 b
 ## Optional APB5 fields
 
 See [independent USER widths and peripheral adaptation](user_widths.md) for zero-width channels, packet packing and truncation policies.
+
+## Mixed sparse and external APB5 regions
+
+See [Mixed sparse and external APB5 regions](mixed_regions.md). Runtime qualification remains NOT_RUN.
