@@ -188,13 +188,15 @@ typedef struct packed {
     external_reply_valid=1;
     return 1;
   endfunction
-  // Optional clocked startup for target(). Either select or wake keeps
-  // the target awake. Credits saturate, including while a reply is pending.
+  // Wake qualification runs in parallel with the response policy.
+  bit require_wakeup=0;
   int unsigned startup_cycles=0;
   int unsigned awake_samples=0;
+  wire startup_active=pwakeup===1 || (!require_wakeup && psel===1);
+  wire startup_ready=awake_samples>=startup_cycles && (!require_wakeup || awake_samples!=0);
   always @(posedge pclk or negedge presetn) begin
-    if(presetn!==1 || (pwakeup!==1 && psel!==1)) awake_samples<=0;
-    else if(awake_samples<startup_cycles) awake_samples<=awake_samples+1;
+    if(presetn!==1 || !startup_active) awake_samples<=0;
+    else if(!startup_ready) awake_samples<=awake_samples+1;
   end
   bit target_running=0;
   logic [(RUW>0?RUW:1)-1:0] sparse_ruser='0;
@@ -361,7 +363,7 @@ typedef struct packed {
             end else begin captured.put(q); pending.get(r); end
             @(negedge pclk);
             repeat(r.waits) @(negedge pclk);
-            while(awake_samples<startup_cycles) @(negedge pclk);
+            while(!startup_ready) @(negedge pclk);
             {prdata,pruser,pbuser,pslverr}={r.data,(RUW?r.ruser:'0),(BUW?r.buser:'0),r.error}; pready=1;
             do @(posedge pclk); while(psel!==1 || penable!==1);
             if(local_store && !external_reply && presetn===1) begin

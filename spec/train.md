@@ -22,7 +22,7 @@ Use apb_profile_pkg::train_seq on the typed source sequencer. A single grant hol
 
 use_wakeup defaults to one. lead_cycles and tail_cycles count idle clocks with PWAKEUP high before setup and after the last access. Set both to zero when disabling wake. Configure startup_cycles on apb5_link_if before calling target(). The default of zero keeps the existing response timing.
 
-The target counts consecutive rising edges with PWAKEUP or PSEL asserted. An idle sample with both low or reset clears the count. The first setup counts toward startup. With startup_cycles set to three, two lead cycles and setup satisfy startup before the first access. Without advance wake, two extra wait clocks are needed for an immediately queued reply. Response waits and startup overlap. A continuous selection keeps the target awake. Supply one response per captured setup.
+The target counts consecutive rising edges with PWAKEUP or PSEL asserted. An idle sample with both low or reset clears the count. The first setup counts toward startup. With startup_cycles set to three, two lead cycles and setup satisfy startup before the first access. Without advance wake, two extra wait clocks are needed for an immediately queued reply in the default mode. If `require_wakeup` is enabled, only high PWAKEUP samples provide startup credit. Response waits and startup overlap. A continuous selection keeps the target awake. Supply one response per captured setup.
 
 For decoded wake delivery, see [APB5 routed wake-up](wake_routing.md). The requester drives the first address and protection before the lead interval and retains the last destination through the tail interval.
 

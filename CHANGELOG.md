@@ -8,6 +8,8 @@
 
 ## Unreleased
 
+Added opt-in PWAKEUP qualification for PREADY on wide and compact APB5 completers.
+
 Added registered address- and PAS-directed PWAKEUP routing, matched wake parity, and wake lead and tail timing for direct APB5 accesses. block API
 
 APB4 access lists and packed byte transfers. Verification deferred.

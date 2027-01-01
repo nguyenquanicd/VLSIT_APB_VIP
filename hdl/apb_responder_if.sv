@@ -37,6 +37,15 @@ interface apb_responder_if #(parameter int AW=32, DW=32, UW=8,AUW=UW,WUW=UW,RUW=
   mailbox #(packet) replies=new();
   bit blocking_reply=0;
   bit running=0;
+  bit require_wakeup=0;
+  int unsigned startup_cycles=0;
+  int unsigned awake_samples=0;
+  wire startup_active=pwakeup===1 || (!require_wakeup && psel===1);
+  wire startup_ready=awake_samples>=startup_cycles && (!require_wakeup || awake_samples!=0);
+  always @(posedge clk or negedge rst_n) begin
+    if(rst_n!==1 || !startup_active) awake_samples<=0;
+    else if(!startup_ready) awake_samples<=awake_samples+1;
+  end
   bit flush_on_reset=0;
   int unsigned reset_epoch=0;
   bit ticket_mode=0;
@@ -63,7 +72,9 @@ interface apb_responder_if #(parameter int AW=32, DW=32, UW=8,AUW=UW,WUW=UW,RUW=
     end
     request_reply(q,r);
     repeat(r.delay_cycles) @(posedge clk);
-    @(negedge clk); pready=1; pslverr=r.code[0]; prdata=r.word(0);
+    @(negedge clk);
+    while(!startup_ready) @(negedge clk);
+    pready=1; pslverr=r.code[0]; prdata=r.word(0);
     pruser=0; pbuser=0;
     for(int j=0;j<RUW || j<BUW;j+=32) begin
       if(RUW) pruser|=$bits(pruser)'(r.aux(2*(j/32)))<<j;
