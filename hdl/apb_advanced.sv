@@ -556,6 +556,154 @@ module apb_select #(
 
 endmodule
 
+// One outstanding APB transfer using a bundled-data mailbox in each direction.
+module apb5_async_link #(
+    parameter int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW=UW,
+    parameter bit ROUTE_PARITY=0
+)(apb5_link_if upstream,apb5_link_if downstream,output logic wake_request);
+  timeunit 1ns; timeprecision 1ps;
+  localparam int A_BITS=AUW>0?AUW:1,W_BITS=WUW>0?WUW:1;
+  localparam int R_BITS=RUW>0?RUW:1,B_BITS=BUW>0?BUW:1;
+  typedef struct packed {
+    logic [AW-1:0] addr;
+    logic [DW-1:0] data;
+    logic [DW/8-1:0] strb;
+    logic write_en,nse;
+    logic [2:0] prot;
+    logic [A_BITS-1:0] auser;
+    logic [W_BITS-1:0] wuser;
+  } request_t;
+  typedef struct packed {
+    logic error;
+    logic [DW-1:0] data;
+    logic [R_BITS-1:0] ruser;
+    logic [B_BITS-1:0] buser;
+  } response_t;
+  typedef struct packed {
+    logic [(AW+7)/8-1:0] addr;
+    logic ctrl;
+    logic [DW/8-1:0] data;
+    logic strb;
+    logic [(A_BITS+7)/8-1:0] auser;
+    logic [(W_BITS+7)/8-1:0] wuser;
+  } request_checks_t;
+  typedef struct packed {
+    logic ready,error;
+    logic [DW/8-1:0] data;
+    logic [(R_BITS+7)/8-1:0] ruser;
+    logic [(B_BITS+7)/8-1:0] buser;
+  } response_checks_t;
+  typedef enum logic [1:0] {IDLE,WAKE,SETUP,ACCESS} phase_t;
+  phase_t phase;
+  request_t request_hold,request_local;
+  response_t response_hold;
+  request_checks_t request_checks_hold,request_checks_local;
+  response_checks_t response_checks_hold;
+  logic request_token,response_token,pending;
+  logic [1:0] src_up,dst_up,request_sync,response_sync,wake_sync;
+
+  wire link_resetn=upstream.presetn===1'b1 && downstream.presetn===1'b1;
+  wire src_access=upstream.presetn===1'b1 && upstream.psel===1'b1 && upstream.penable===1'b1;
+  wire src_setup=upstream.psel===1'b1 && upstream.penable===1'b0;
+  wire answered=link_resetn && src_up[1] && pending && response_sync[1]==request_token;
+  wire orphan_access=src_access && (!link_resetn || !src_up[1] || !pending);
+
+  initial begin
+    if(AW<1 || !(DW inside {8,16,32}) || AUW<0 || WUW<0 || RUW<0 || BUW<0 ||
+       $bits(upstream.paddr)!=AW || $bits(downstream.paddr)!=AW ||
+       $bits(upstream.pwdata)!=DW || $bits(downstream.pwdata)!=DW ||
+       upstream.AUW!=AUW || downstream.AUW!=AUW || upstream.WUW!=WUW || downstream.WUW!=WUW ||
+       upstream.RUW!=RUW || downstream.RUW!=RUW || upstream.BUW!=BUW || downstream.BUW!=BUW)
+      $fatal(1,"APB5 asynchronous link geometry mismatch");
+  end
+
+  // The clock-control indication must remain available while destination PCLK is stopped.
+  always_ff @(posedge upstream.pclk or negedge upstream.presetn) begin
+    if(upstream.presetn!==1'b1) wake_request<=0;
+    else wake_request<=upstream.pwakeup===1'b1 || src_setup || pending===1'b1;
+  end
+
+  always_ff @(posedge upstream.pclk or negedge link_resetn) begin
+    if(!link_resetn) begin
+      src_up<=0; response_sync<=0;
+      request_token<=0; pending<=0;
+      request_hold<='0; request_checks_hold<='0;
+    end else begin
+      src_up<={src_up[0],1'b1};
+      response_sync<={response_sync[0],response_token};
+      if(src_up[1] && !pending && src_setup) begin
+        request_hold<='{upstream.paddr,upstream.pwdata,upstream.pstrb,
+                       upstream.pwrite,upstream.pnse,upstream.pprot,
+                       (AUW?upstream.pauser:'0),(WUW?upstream.pwuser:'0)};
+        if(ROUTE_PARITY)
+          request_checks_hold<='{upstream.rx_paddrchk,upstream.rx_pctrlchk,
+                                 upstream.rx_pwdatachk,upstream.rx_pstrbchk,
+                                 (AUW?upstream.rx_pauserchk:'0),(WUW?upstream.rx_pwuserchk:'0)};
+        request_token<=!request_token;
+        pending<=1;
+      end else if(src_access && answered) pending<=0;
+    end
+  end
+
+  always_ff @(posedge downstream.pclk or negedge link_resetn) begin
+    if(!link_resetn) begin
+      dst_up<=0; request_sync<=0; wake_sync<=0;
+      phase<=IDLE; response_token<=0;
+      request_local<='0; request_checks_local<='0;
+      response_hold<='0; response_checks_hold<='0;
+    end else begin
+      dst_up<={dst_up[0],1'b1};
+      request_sync<={request_sync[0],request_token};
+      wake_sync<={wake_sync[0],wake_request};
+      case(phase)
+        IDLE: if(dst_up[1] && request_sync[1]!=response_token) begin
+          request_local<=request_hold;
+          request_checks_local<=request_checks_hold;
+          phase<=WAKE;
+        end
+        WAKE: phase<=SETUP;
+        SETUP: phase<=ACCESS;
+        ACCESS: if(downstream.pready===1'b1) begin
+          response_hold<='{downstream.pslverr,downstream.prdata,
+                            (RUW?downstream.pruser:'0),(BUW?downstream.pbuser:'0)};
+          if(ROUTE_PARITY)
+            response_checks_hold<='{downstream.rx_preadychk,downstream.rx_pslverrchk,
+                                    downstream.rx_prdatachk,(RUW?downstream.rx_pruserchk:'0),
+                                    (BUW?downstream.rx_pbuserchk:'0)};
+          response_token<=request_sync[1];
+          phase<=IDLE;
+        end
+        default: phase<=IDLE;
+      endcase
+    end
+  end
+
+  assign downstream.psel=link_resetn && (phase inside {SETUP,ACCESS});
+  assign downstream.penable=link_resetn && phase==ACCESS;
+  assign downstream.pwakeup=link_resetn && (wake_sync[1] || phase!=IDLE);
+  assign {downstream.paddr,downstream.pwdata,downstream.pstrb,downstream.pwrite,
+          downstream.pnse,downstream.pprot,downstream.pauser,downstream.pwuser}=request_local;
+  assign upstream.pready=src_access && (orphan_access || answered);
+  assign upstream.pslverr=orphan_access || (src_access && answered && response_hold.error);
+  assign {upstream.prdata,upstream.pruser,upstream.pbuser}=
+    src_access && answered ? {response_hold.data,response_hold.ruser,response_hold.buser} : '0;
+
+  if(ROUTE_PARITY) begin : route_parity
+    assign downstream.rx_paddrchk=request_checks_local.addr;
+    assign downstream.rx_pctrlchk=request_checks_local.ctrl;
+    assign downstream.rx_pwdatachk=request_checks_local.data;
+    assign downstream.rx_pstrbchk=request_checks_local.strb;
+    assign downstream.rx_pauserchk=request_checks_local.auser;
+    assign downstream.rx_pwuserchk=request_checks_local.wuser;
+    assign downstream.rx_pselchk=downstream.pselchk;
+    assign downstream.rx_penablechk=downstream.penablechk;
+    assign downstream.rx_pwakeupchk=downstream.pwakeupchk;
+    assign {upstream.rx_preadychk,upstream.rx_pslverrchk,upstream.rx_prdatachk,
+            upstream.rx_pruserchk,upstream.rx_pbuserchk}=src_access && answered ? response_checks_hold :
+      {upstream.preadychk,upstream.pslverrchk,upstream.prdatachk,upstream.pruserchk,upstream.pbuserchk};
+  end
+endmodule
+
 // Generate response check pins at the APB5 side of a legacy leaf.
 module apb_legacy_response_checks(apb5_link_if bus);
   timeunit 1ns; timeprecision 1ps;
