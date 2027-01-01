@@ -133,3 +133,7 @@ See [Carry APB5 check pins through independent USER width adapters](spec/resize_
 ## Mixed sparse and external APB5 regions
 
 See [Mixed sparse and external APB5 regions](spec/mixed_regions.md). Runtime qualification remains NOT_RUN.
+
+## APB5 physical address space routing
+
+Optional per-target PAS masks for overlapping address windows and local error completion on rejected routes. See [PAS routing](spec/pas_routing.md).

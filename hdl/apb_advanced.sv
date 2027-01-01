@@ -417,11 +417,14 @@ module apb_select #(
   parameter logic [AW-1:0] LOW[N]='{default:'0},
   parameter logic [AW-1:0] HIGH[N]='{default:'1},
   parameter int AUW=UW,WUW=UW,RUW=UW,BUW=UW,
-  parameter bit ROUTE_PARITY=0
+  parameter bit ROUTE_PARITY=0,
+  parameter bit PAS_ROUTING=0,
+  parameter bit [3:0] PAS_MASK[N]='{default:4'b1111}
 )(apb5_link_if upstream, apb5_link_if downstream[N],
   output logic [N-1:0] selected, output logic decode_error);
   timeunit 1ns; timeprecision 1ps;
   wire [N-1:0] hit,ready,err;
+  wire [1:0] pas={upstream.pnse,upstream.pprot[1]};
   wire [DW-1:0] data[N];
   wire [(RUW>0?RUW:1)-1:0] ruser[N];
   wire [(BUW>0?BUW:1)-1:0] buser[N];
@@ -435,7 +438,8 @@ module apb_select #(
          downstream[i].RUW!=RUW ||
          downstream[i].BUW!=BUW) $fatal(1,"APB target widths disagree");
     end
-    assign hit[i]=upstream.paddr>=LOW[i] && upstream.paddr<=HIGH[i];
+    assign hit[i]=(upstream.paddr>=LOW[i] && upstream.paddr<=HIGH[i]) &&
+                  (!PAS_ROUTING || PAS_MASK[i][pas]);
     assign downstream[i].psel=selected[i];
     assign downstream[i].penable=upstream.penable;
     assign downstream[i].pwakeup=upstream.pwakeup;
@@ -461,7 +465,8 @@ module apb_select #(
   always_comb begin
     selected='0; decode_error=0;
     if(upstream.presetn===1 && upstream.psel===1) begin
-      if(!$isunknown(hit) && $onehot(hit)) selected=hit;
+      if((!PAS_ROUTING || !$isunknown(pas)) &&
+         !$isunknown(hit) && $onehot(hit)) selected=hit;
       else decode_error=1;
     end
     upstream.pready=decode_error && upstream.penable;

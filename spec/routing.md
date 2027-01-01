@@ -36,6 +36,8 @@ Connect port zero in this example to a native target, for example by running por
   endfunction
 ~~~
 
+See [physical address space routing](pas_routing.md) to qualify target selection by PNSE and PPROT[1].
+
 ## APB3 pin mapping
 
 apb3_peripheral exposes the legacy pins to an external peripheral. A partial write completes locally with PSLVERR and leaves the external peripheral deselected. This protects inactive bytes and avoids implicit reads of registers with side effects. For peripherals without waits or errors tie PREADY high or PSLVERR low as appropriate. Response USER fields are zero.
