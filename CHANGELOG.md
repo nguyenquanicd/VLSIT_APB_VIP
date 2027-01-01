@@ -6,7 +6,9 @@
 - Generated from the VIP specification: 24 check(s), 67 self-test(s).
 - Added, changed, and removed requirement IDs: **TODO** at release (VDOC-03).
 
-## Unreleased block API
+## Unreleased
+
+Added registered address- and PAS-directed PWAKEUP routing, matched wake parity, and wake lead and tail timing for direct APB5 accesses. block API
 
 APB4 access lists and packed byte transfers. Verification deferred.
 

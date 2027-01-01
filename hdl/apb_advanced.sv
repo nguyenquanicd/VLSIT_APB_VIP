@@ -108,22 +108,35 @@ interface apb5_link_if #(parameter int AW=32,DW=32,UW=8,AUW=UW,WUW=UW,RUW=UW,BUW
     psel=0; penable=0; pwakeup=0; pstrb=0; pwrite=0; paddr=0;
     pwdata=0; pauser=0; pwuser=0; pprot=0; pnse=0;
   endtask
+  int unsigned wake_lead_cycles=0,wake_tail_cycles=0;
+
   task automatic access(input bit wr,input logic [AW-1:0] address,
     input logic [DW-1:0] payload,input logic [DW/8-1:0] strobes,
     input logic [3:0] protection,input logic [(AUW>0?AUW:1)-1:0] request_user, input logic [(WUW>0?WUW:1)-1:0] write_user,
     output logic [DW-1:0] value,output logic [(RUW>0?RUW:1)-1:0] read_user, output logic [(BUW>0?BUW:1)-1:0] resp_user,
     output int status);
     status=2;
-    @(negedge pclk); if(!presetn) begin idle(); return; end
-    pwakeup=1; paddr=address; pwrite=wr; pwdata=payload; pstrb=wr?strobes:0;
-    {pnse,pprot}=protection; pauser=AUW?request_user:'0; pwuser=WUW?write_user:'0; psel=1; penable=0;
-    @(negedge pclk); if(!presetn) begin idle(); return; end
+    @(negedge pclk); if(presetn!==1) begin idle(); return; end
+    paddr=address; {pnse,pprot}=protection; pwakeup=1;
+    psel=0; penable=0;
+    repeat(wake_lead_cycles) begin
+      @(negedge pclk); if(presetn!==1) begin idle(); return; end
+    end
+    pwrite=wr; pwdata=payload; pstrb=wr?strobes:0;
+    pauser=AUW?request_user:'0; pwuser=WUW?write_user:'0; psel=1;
+    @(negedge pclk); if(presetn!==1) begin idle(); return; end
     penable=1;
     do @(posedge pclk); while(presetn===1 && pready!==1);
     if(presetn===1) begin
       status=pslverr===0?0:1; value=prdata; read_user=RUW?pruser:'0; resp_user=BUW?pbuser:'0;
     end
-    @(negedge pclk); idle();
+    @(negedge pclk);
+    psel=0; penable=0; pstrb=0;
+    if(status!=2 && presetn===1) repeat(wake_tail_cycles) begin
+      @(negedge pclk);
+      if(presetn!==1) begin status=2; break; end
+    end
+    idle();
   endtask
   task automatic access_bytes(input bit wr,input longint unsigned address,
       inout logic [7:0] bytes[$],output int status);
@@ -419,12 +432,36 @@ module apb_select #(
   parameter int AUW=UW,WUW=UW,RUW=UW,BUW=UW,
   parameter bit ROUTE_PARITY=0,
   parameter bit PAS_ROUTING=0,
-  parameter bit [3:0] PAS_MASK[N]='{default:4'b1111}
+  parameter bit [3:0] PAS_MASK[N]='{default:4'b1111},
+  parameter bit ROUTE_WAKEUP=0
 )(apb5_link_if upstream, apb5_link_if downstream[N],
   output logic [N-1:0] selected, output logic decode_error);
   timeunit 1ns; timeprecision 1ps;
   wire [N-1:0] hit,ready,err;
   wire [1:0] pas={upstream.pnse,upstream.pprot[1]};
+  wire unique_hit=(!PAS_ROUTING || !$isunknown(pas)) &&
+                  !$isunknown(hit) && $onehot(hit);
+  wire [N-1:0] wakeup_to_target,wakeup_check_to_target;
+
+  if(ROUTE_WAKEUP) begin : route_wakeup
+    logic [N-1:0] awake='0;
+    logic wakeup_check=1;
+    always @(posedge upstream.pclk or negedge upstream.presetn) begin
+      if(upstream.presetn!==1) begin
+        awake<='0; wakeup_check<=1;
+      end else begin
+        awake<=(upstream.pwakeup===1 && unique_hit)?hit:'0;
+        wakeup_check<=upstream.rx_pwakeupchk;
+      end
+    end
+    assign wakeup_to_target=awake;
+    for(genvar k=0;k<N;k++) begin : wakeup_parity
+      assign wakeup_check_to_target[k]=awake[k]?wakeup_check:1'b1;
+    end
+  end else begin : broadcast_wakeup
+    assign wakeup_to_target={N{upstream.pwakeup}};
+    assign wakeup_check_to_target={N{upstream.rx_pwakeupchk}};
+  end
   wire [DW-1:0] data[N];
   wire [(RUW>0?RUW:1)-1:0] ruser[N];
   wire [(BUW>0?BUW:1)-1:0] buser[N];
@@ -442,7 +479,7 @@ module apb_select #(
                   (!PAS_ROUTING || PAS_MASK[i][pas]);
     assign downstream[i].psel=selected[i];
     assign downstream[i].penable=upstream.penable;
-    assign downstream[i].pwakeup=upstream.pwakeup;
+    assign downstream[i].pwakeup=wakeup_to_target[i];
     assign downstream[i].paddr=upstream.paddr;
     assign downstream[i].pwrite=upstream.pwrite;
     assign downstream[i].pprot=upstream.pprot;
@@ -465,8 +502,7 @@ module apb_select #(
   always_comb begin
     selected='0; decode_error=0;
     if(upstream.presetn===1 && upstream.psel===1) begin
-      if((!PAS_ROUTING || !$isunknown(pas)) &&
-         !$isunknown(hit) && $onehot(hit)) selected=hit;
+      if(unique_hit) selected=hit;
       else decode_error=1;
     end
     upstream.pready=decode_error && upstream.penable;
@@ -494,7 +530,7 @@ module apb_select #(
       assign downstream[i].rx_penablechk=upstream.rx_penablechk;
       assign downstream[i].rx_pwdatachk=upstream.rx_pwdatachk;
       assign downstream[i].rx_pstrbchk=upstream.rx_pstrbchk;
-      assign downstream[i].rx_pwakeupchk=upstream.rx_pwakeupchk;
+      assign downstream[i].rx_pwakeupchk=wakeup_check_to_target[i];
       assign downstream[i].rx_pauserchk=AUW?upstream.rx_pauserchk:'0;
       assign downstream[i].rx_pwuserchk=WUW?upstream.rx_pwuserchk:'0;
       // PSEL is a new signal on each leg, unlike the shared controls.

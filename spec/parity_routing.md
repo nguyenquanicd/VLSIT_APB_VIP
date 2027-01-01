@@ -29,6 +29,8 @@ The example shows a 24-bit address, 32-bit data and independent USER widths. It 
 
 Runtime qualification remains NOT_RUN.
 
+With `ROUTE_WAKEUP` enabled, [routed wake-up](wake_routing.md) samples PWAKEUPCHK along with the selected wake signal. Inactive legs get locally generated PWAKEUPCHK.
+
 ## APB3 boundary parity
 
 See [Generate APB5 check pins at legacy APB3 bridge boundaries](legacy_parity.md). Runtime qualification remains NOT_RUN.

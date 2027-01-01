@@ -192,6 +192,8 @@ package apb_profile_pkg;
       fork
         begin
           @(negedge bus.pclk);
+          bus.paddr=tr.beats[0].address;
+          {bus.pnse,bus.pprot}=tr.beats[0].protection;
           bus.pwakeup=tr.use_wakeup;
           repeat(tr.lead_cycles) @(negedge bus.pclk);
           foreach(tr.beats[i]) begin

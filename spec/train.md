@@ -24,6 +24,8 @@ use_wakeup defaults to one. lead_cycles and tail_cycles count idle clocks with P
 
 The target counts consecutive rising edges with PWAKEUP or PSEL asserted. An idle sample with both low or reset clears the count. The first setup counts toward startup. With startup_cycles set to three, two lead cycles and setup satisfy startup before the first access. Without advance wake, two extra wait clocks are needed for an immediately queued reply. Response waits and startup overlap. A continuous selection keeps the target awake. Supply one response per captured setup.
 
+For decoded wake delivery, see [APB5 routed wake-up](wake_routing.md). The requester drives the first address and protection before the lead interval and retains the last destination through the tail interval.
+
 ## Results and recovery
 
 * completed counts bus completions including error responses. Each beat returns status, wait_cycles, read_data, read_user and response_user. Consume read payload only on successful reads.
